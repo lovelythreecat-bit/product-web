@@ -170,6 +170,7 @@ watch([() => route.fullPath, () => session.account.value, () => session.epoch.va
 const historyLoading = computed(() => quickMode.value ? quickLoading.value : loading.value)
 const historyError = computed(() => quickMode.value ? quickError.value : error.value)
 const historyCount = computed(() => tasks.value.length + visibleQuickRuns.value.length)
+const historyPlaceholder = computed(() => historyCount.value || historyError.value ? '选择最近任务' : historyLoading.value ? '正在读取任务…' : '暂无数据')
 const retryHistory = () => quickMode.value ? loadQuick() : load()
 </script>
 <template>
@@ -181,8 +182,8 @@ const retryHistory = () => quickMode.value ? loadQuick() : load()
     <UiButton class="button primary new-task-button" type="button" :disabled="busy" :aria-busy="busy" @click="create"><AppIcon name="create" />{{ busy ? '创建中…' : quickMode ? '新建快速生成' : '新建任务' }}</UiButton>
     <p v-if="creationError" class="creation-error" role="alert">{{ creationError }}</p>
     <label class="mobile-history" for="task-choice">最近任务</label>
-    <UiSelect id="task-choice" class="mobile-history" placeholder="选择最近任务" :value="historySelection" @change="selectTask">
-      <option value="">选择最近任务</option>
+    <UiSelect id="task-choice" class="mobile-history" :placeholder="historyPlaceholder" :disabled="!historyCount" :value="historySelection" @change="selectTask">
+      <option value="">{{ historyPlaceholder }}</option>
       <option v-for="item in visibleQuickRuns" :key="'quick:' + item.run_id" :value="'quick:' + item.run_id">{{ item.title }} · 快速生成 · {{ quickStages[item.step - 1] }}</option>
       <option v-for="item in tasks" :key="item.task_id" :value="item.task_id">{{ taskTitle(item) }} · {{ timeLabel(item.created_at) }} · {{ states[item.state] }}</option>
     </UiSelect>
@@ -201,7 +202,7 @@ const retryHistory = () => quickMode.value ? loadQuick() : load()
       <UiButton class="task-delete icon-button" type="button" :aria-label="'删除任务：' + taskTitle(item)" title="删除任务" @click="confirmDelete(item)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" /></svg></UiButton>
       </div>
       <div v-if="historyLoading && !historyCount" class="history-loading" aria-label="正在读取任务"><span/><span/><span/></div>
-      <p v-else-if="!historyCount && !historyError" class="history-empty">还没有创作任务</p>
+      <p v-else-if="!historyCount && !historyError" class="history-empty">暂无数据</p>
       <UiButton v-if="!quickMode && cursor" class="button history-more" type="button" :disabled="loading" @click="load(true)">更多任务</UiButton>
       <div v-if="historyError" class="history-error"><p role="alert">{{ historyError }}</p><UiButton class="button" type="button" :disabled="historyLoading" @click="retryHistory">重试</UiButton></div>
     </nav>

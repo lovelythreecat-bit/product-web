@@ -11,7 +11,7 @@ import '../../src/styles/themes.css'
 
 window.fetch = async () => {
   await new Promise(resolve => setTimeout(resolve, 1200))
-  return new Response(JSON.stringify({ detail: 'TEST_ONLY unavailable' }), { status:503, headers:{'Content-Type':'application/json'} })
+  return new Response(JSON.stringify({ detail: '服务暂不可用，请稍后重试。' }), { status:503, headers:{'Content-Type':'application/json'} })
 }
 const router = createRouter({ history:createWebHashHistory(), routes:[
   {path:'/',redirect:'/login'},

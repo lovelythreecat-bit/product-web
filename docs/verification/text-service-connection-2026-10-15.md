@@ -13,7 +13,7 @@
 
 ## 首次部署
 
-1. 在后端环境设置一次持久的 `APP_TEXT_SERVICE_ENCRYPTION_KEY`，使用 `cryptography.fernet.Fernet.generate_key()` 生成。真实值不提交仓库；需在备份恢复时保留原主密钥，与数据库备份分开保管。不要在每次启动时生成新值。
+1. 历史部署使用外部主密钥。升级至 0041 后遵循[密钥保管与升级](../alipay-desktop.md#密钥保管与升级)，保留旧密钥并独立备份。
 2. 核对目标库后执行 `alembic -c backend/alembic.ini upgrade head`，新增迁移为 `0024_text_service_connection`。迁移只创建连接表及未配置的单例行，不写入服务 Key 或模型配置。
 3. 部署新增代码及加密环境后重启 API 一次。以后在后台保存地址或 Key 无需重启。
 4. 管理员在页面填写 textAgent 的 origin 及具有 `configs:read` / `configs:write` 的服务访问 Key。该 Key 与模型厂商 Key 不同。连接保存成功只证明本地配置已保存，上游权限仍通过模型接口响应确认。

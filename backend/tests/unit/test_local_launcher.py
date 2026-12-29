@@ -1,7 +1,7 @@
 """Exercise startup decisions without starting services or using a business DB."""
 
 import importlib.util
-import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -9,12 +9,7 @@ import pytest
 
 
 def script_path():
-    return Path(
-        os.environ.get(
-            "LOCAL_LAUNCHER_UNDER_TEST",
-            Path(__file__).resolve().parents[3] / "infra/scripts/start_local.py",
-        )
-    )
+    return Path(__file__).resolve().parents[3] / "infra/scripts/start_local.py"
 
 
 def test_complete_startup_manager_exists():
@@ -227,6 +222,134 @@ def test_environment_file_values_are_literal_and_not_printed(launcher, tmp_path)
     path = tmp_path / ".env"
     path.write_text('VIDEO_AGENT_DB_PASSWORD="$(write-host SECRET)"\n', encoding="utf-8")
     assert launcher.literal_env(path)["VIDEO_AGENT_DB_PASSWORD"] == "$(write-host SECRET)"
+
+
+@pytest.fixture
+def video_plan(launcher, tmp_path):
+    for name, config in (
+        ("imageAgent", "server.config.json"),
+        ("textAgent", "api-config.local.json"),
+    ):
+        root = tmp_path / name
+        root.mkdir()
+        (root / config).write_text("{}", encoding="utf-8")
+    video = tmp_path / "videoAgent"
+    video.mkdir()
+    (video / ".env").write_text(
+        "VIDEO_AGENT_API_PORT=8100\nVIDEO_AGENT_API_HOST=0.0.0.0\n"
+        "VIDEO_AGENT_DB_PASSWORD=private-probe\nVIDEO_AGENT_HOME=local-home\n"
+        "VIDEO_AGENT_ADMIN_TOKEN=admin-probe\nVIDEO_AGENT_BUSINESS_TOKEN=user-probe\n",
+        encoding="utf-8",
+    )
+    manager = launcher.Manager(tmp_path / "web")
+    manager.env["VIDEO_AGENT_DB_PASSWORD"] = "host-probe"
+    services = {s.name: s for s in manager.services()}
+    return manager, services["video-worker"], services["video-api"]
+
+
+def test_reuses_old_and_new_video_processes(launcher, video_plan, monkeypatch):
+    manager, worker, api = video_plan
+    monkeypatch.setattr(manager, "launch", lambda _: pytest.fail("duplicate video process"))
+    monkeypatch.setattr(manager, "probe", lambda _: True)
+    for service, old in (
+        (worker, "python -m video_agent.worker_main"),
+        (api, "python -m uvicorn api_app.app:create_app --port 8100 --host 127.0.0.1 --factory"),
+    ):
+        current = subprocess.list2cmdline([str(service.python), *service.args])
+        for cmd in (old, current):
+            row = {
+                "ProcessId": 42, "ParentProcessId": 0,
+                "ExecutablePath": str(service.python), "CommandLine": cmd,
+            }
+            assert launcher.owned_processes(service, [row]) == [row]
+            assert launcher.owned_processes(api if service is worker else worker, [row]) == []
+            if service is api:
+                wrong = {**row, "CommandLine": cmd.replace("8100", "8101")}
+                assert launcher.owned_processes(service, [wrong]) == []
+            monkeypatch.setattr(manager, "processes", lambda: [row])
+            assert manager.ensure(service) == "reused"
+
+
+def test_video_private_pipe_and_child_entry(video_plan, capsys):
+    # Only isolated stub modules exist in the child cwd. No sockets or DB are opened.
+    manager, worker, api = video_plan
+    modules = {
+        "video_agent/runtime.py": """
+import os, sys
+from pathlib import Path
+from types import SimpleNamespace
+class RuntimeSettings:
+    @classmethod
+    def from_env(cls, values, *, validate_tokens):
+        assert not any(k.startswith("VIDEO_AGENT_") for k in os.environ)
+        assert "private-probe" not in str(sys.argv)
+        assert values["VIDEO_AGENT_DB_PASSWORD"] == "private-probe"
+        assert validate_tokens == ("video-api" in sys.argv)
+        assert ("VIDEO_AGENT_ADMIN_TOKEN" in values) == validate_tokens
+        assert ("VIDEO_AGENT_BUSINESS_TOKEN" in values) == validate_tokens
+        assert Path(values["VIDEO_AGENT_HOME"]) == Path.cwd() / "local-home"
+        return SimpleNamespace(home=Path.cwd(), secret_key="x")
+""",
+        "video_agent/db.py": """
+class Database:
+    @classmethod
+    def from_settings(cls, settings):
+        return cls()
+    def close(self):
+        print("database closed")
+""",
+        "video_agent/settings_service.py": "SettingsService = lambda db, key: db",
+        "video_agent/service.py": "VideoAgent = lambda home, **kw: kw['database']",
+        "video_agent/worker_main.py": """
+def run_worker(agent, stop):
+    assert not stop.is_set()
+    print("worker called")
+""",
+        "cryptography/fernet.py": "Fernet = lambda key: None",
+        "api_app/app.py": "create_app = lambda settings: settings.home",
+        "uvicorn.py": """
+from pathlib import Path
+def run(app, host, port, access_log):
+    assert app == Path.cwd() and (host, port) == ("127.0.0.1", 8100)
+    assert access_log is False
+    print("api called")
+""",
+    }
+    for name, code in modules.items():
+        path = worker.root / name
+        if path.parent != worker.root:
+            path.parent.mkdir(exist_ok=True)
+            (path.parent / "__init__.py").touch()
+        path.write_text(code, encoding="utf-8")
+    for service in (worker, api):
+        service.python = Path(sys.executable)
+        assert "private-probe" not in repr(service)
+        process = manager.launch(service)
+        assert process.wait(timeout=10) == 0
+        log = manager.started[-1][2].read_text(encoding="utf-8").splitlines()
+        expected = ["worker called", "database closed"] if service is worker else ["api called"]
+        assert log == expected
+    assert "private-probe" not in capsys.readouterr().out
+
+
+def test_video_startup_exception_cannot_log_credentials(video_plan):
+    manager, _, api = video_plan
+    package = api.root / "video_agent"
+    package.mkdir()
+    (package / "__init__.py").touch()
+    (package / "runtime.py").write_text(
+        "class RuntimeSettings:\n"
+        "    @classmethod\n"
+        "    def from_env(cls, values, **kw):\n"
+        "        raise RuntimeError(values['VIDEO_AGENT_DB_PASSWORD'])\n",
+        encoding="utf-8",
+    )
+    api.python = Path(sys.executable)
+    process = manager.launch(api)
+    assert process.wait(timeout=10) == 1
+    log = manager.started[-1][2].read_text(encoding="utf-8")
+    assert "Video service failed" in log
+    assert "private-probe" not in log
 
 
 def test_parallel_launchers_cannot_start_duplicate_workers(launcher, tmp_path):

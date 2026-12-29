@@ -1,10 +1,11 @@
+import { runtimeDirectory } from './runtime-directory'
 import { expect, test } from '@playwright/test'
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
 
 test('TEST_ONLY real HTTPS registration CSRF admission Worker publication MySQL and disk',async({page,context},info)=>{
- const root=process.env.BROWSER_RUNTIME_DIR!
+ const root=runtimeDirectory()
  const metadata=JSON.parse(await readFile(resolve(root,'metadata.json'),'utf8'))
  const control=JSON.parse(await readFile(resolve(root,'control.json'),'utf8'))
  const command=async(path:string,body:object)=>{
@@ -18,7 +19,8 @@ test('TEST_ONLY real HTTPS registration CSRF admission Worker publication MySQL 
  const result=await page.evaluate(async data=>{
    const authPath='/src/api/auth.ts', accountPath='/src/api/account.ts', convPath='/src/api/conversations.ts', catalogPath='/src/api/catalog.ts', taskPath='/src/api/tasks.ts', clientPath='/src/api/client.ts', filePath='/src/api/files.ts'
    const auth=await import(authPath), account=await import(accountPath), conversations=await import(convPath), catalog=await import(catalogPath), tasks=await import(taskPath), client=await import(clientPath), files=await import(filePath)
-   const registered=await auth.register({account:data.account,password:'TEST_ONLY_browser_password',request_key:data.key})
+   const registered=await auth.register({account:data.account,password:'TEST_ONLY_browser_password',request_key:data.key,
+     captcha_id:(await auth.getCaptcha()).challenge_id,captcha_code:'K7U3M'})
    const me=await auth.getProfile()
    const before=await account.getAccount()
    const denied=await fetch('/api/v1/me',{method:'PATCH',headers:{'Content-Type':'application/json','X-Requested-With':'platform'},body:JSON.stringify({nickname:'must not persist'})})

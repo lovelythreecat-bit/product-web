@@ -14,13 +14,34 @@ const api = vi.hoisted(() => ({ createQuickRun: vi.fn(), getQuickRun: vi.fn(), s
 vi.mock('../../src/api/quickGeneration', () => api)
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: navigation.params, query: {} }), useRouter: () => ({ push: vi.fn(), replace: navigation.replace }), onBeforeRouteLeave: navigation.leave, onBeforeRouteUpdate: navigation.update }))
 vi.mock('../../src/features/auth/session', () => ({ session: { epoch: ref(1), profile: ref({ user_id: 'owner' }), refreshAccount: vi.fn().mockResolvedValue({}) } }))
-vi.mock('../../src/api/catalog', () => ({ listAgents: vi.fn().mockResolvedValue([]), quote: vi.fn().mockResolvedValue({ credits: 20 }) }))
+vi.mock('../../src/api/catalog', () => ({ getVideoOptions: vi.fn().mockResolvedValue({duration_tiers:[5,10,15,30],default_duration:5,prices:{5:120,10:230,15:330,30:600}}), listAgents: vi.fn().mockResolvedValue([]), quote: vi.fn().mockResolvedValue({ credits: 20 }) }))
 vi.mock('../../src/api/conversations', () => ({ getProductVersion: vi.fn().mockResolvedValue({ version: 'p1', product: { name: '杯子', product_type: 'home' } }) }))
 vi.mock('../../src/api/works', () => ({ getWork: vi.fn().mockResolvedValue({ items: [{ text: '原始文案' }] }) }))
 const draft = () => ({ product_version: 'p1', material_versions: [], copy_parameters: {}, copy_instruction: '', copy_text: '', image_platform: '', image_outputs: [], image_instruction: '', video_first_frame_file_id: '', video_instruction: '' })
 const fixture = (step = 3) => ({ run_id: 'run-1', version: 1, conversation_id: 'c1', title: '杯子', step, state: { step, draft: draft(), confirmed_copy: '确认文案', confirmed_images: null, current: { copy: null, image: null, video: null }, pending_batch: null, batches: [] }, tasks: {} })
 beforeEach(() => { vi.clearAllMocks(); navigation.params.runId = 'run-1'; api.getQuickRun.mockResolvedValue(fixture()); api.saveQuickRun.mockImplementation(async (_id, version, draft) => ({ ...fixture(), version: version + 1, state: { ...fixture().state, draft } })); api.listQuickRuns.mockResolvedValue([]); api.createQuickRun.mockResolvedValue({ run_id: 'first-run' }) })
 const stubs = { RouterLink: { template: '<a><slot/></a>' }, TaskCard: true, QuickProductEditor: true, AppDialog: { template: '<div v-if="open"><slot/><slot name="actions"/></div>', props: ['open'] } }
+it('shows the four video rates and re-quotes the selected duration before submission', async () => {
+  const value: any = fixture(4)
+  value.state.draft.material_versions = [{ file_id: 'frame', version: 'v1' }]
+  value.state.draft.video_first_frame_file_id = 'frame'
+  api.getQuickRun.mockResolvedValue(value)
+  vi.mocked(listAgents).mockResolvedValueOnce([{agent_id:'video',kind:'video',enabled:true,input_support:{min_materials:1,max_materials:1}}] as any)
+  const view = mount(QuickGenerationView, { global: { stubs } })
+  try {
+    await flushPromises()
+    const select = view.get('select[data-select-id="quick-video-duration"]')
+    expect(select.findAll('option').map(o => o.text())).toEqual([
+      '5 秒 · 120 积分', '10 秒 · 230 积分', '15 秒 · 330 积分', '30 秒 · 600 积分',
+    ])
+    await select.setValue('30')
+    await vi.waitFor(() => expect(quote).toHaveBeenCalledWith(expect.objectContaining({
+      input: expect.objectContaining({ parameters: { first_frame_file_id:'frame', duration_seconds:30 } }),
+    })))
+    expect(api.submitQuickBatch).not.toHaveBeenCalled()
+  } finally { view.unmount() }
+})
+
 it('requires explicit image selection and does not submit a task on entering the step', async () => {
   const view = mount(QuickGenerationView, { global: { stubs } }); await flushPromises()
   expect(view.find('.quick-intro').exists()).toBe(false)

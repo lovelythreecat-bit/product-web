@@ -63,7 +63,8 @@ def build_input(draft, product, kind, confirmed_copy=None, output=None, *, video
                          if str(m.file_id) == draft.video_first_frame_file_id]
             if len(materials) != 1:
                 raise QuickGenerationError(422, "请选择可用的商品参考图或本次图片成果作为视频首帧。")
-            parameters = {"first_frame_file_id": draft.video_first_frame_file_id}
+            parameters = {"first_frame_file_id": draft.video_first_frame_file_id,
+                          "duration_seconds": draft.video_duration_seconds}
             instruction = draft.video_instruction
             instruction = (instruction + "\n\n已由用户确认的营销文案（仅作为创作输入，"
                            "商品事实以商品资料和参考图为准）：\n" + confirmed_copy)
@@ -94,6 +95,7 @@ def invalidate_downstream(state, old, new):
             state["current"]["image"] = None
             state["step"] = min(state["step"], 3)
     if (old.video_first_frame_file_id != new.video_first_frame_file_id
+            or old.video_duration_seconds != new.video_duration_seconds
             or old.video_instruction != new.video_instruction):
         state["current"]["video"] = None
         state["step"] = min(state["step"], 4)
@@ -385,6 +387,8 @@ class QuickGenerationService:
                                         agent_id=agent.agent_id, input=input_snapshot,
                                         confirmed_quote=quote)
             label = (output or LABELS["copy"]) if dto.kind == "copy" else LABELS[output or dto.kind]
+            if dto.kind == "video":
+                label = f"{label}（{draft.video_duration_seconds} 秒）"
             item = dict(label=label, request=request.model_dump(mode="json"), task_id=None)
             if output in previous_outputs:
                 previous_item = previous_outputs[output]

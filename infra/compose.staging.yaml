@@ -1,24 +1,29 @@
 # Disabled by default. All paths, image digests and D12 approvals must be supplied explicitly.
-name: ${STAGING_PROJECT:?set a unique approved staging project}
+name: "@STAGING_PROJECT@"
 x-runtime: &runtime
-  image: ${APP_IMAGE:?set the reviewed application image digest}
+  image: "@APP_IMAGE@"
   profiles: [approved-staging]
-  env_file:
-    - ${APP_CONFIG_FILE:?absolute protected application env file}
-  environment:
-    APP_MODE: staging
-    APP_TEST_ONLY: "false"
-    APP_STORAGE_ROOT: /persistent/storage
-    APP_STORAGE_PERSISTENT: "true"
-    OPS_RELEASE_ROOT: ${RELEASE_ROOT:?absolute release root}
-    OPS_PERSISTENT_ROOT: ${PERSISTENT_ROOT:?absolute persistent root independent of release}
   volumes:
     - type: bind
-      source: ${PERSISTENT_ROOT}/storage
+      source: "@APP_CONFIG_FILE@"
+      target: /app/backend/.env
+      read_only: true
+      bind: {create_host_path: false}
+    - type: bind
+      source: "@DEPLOYMENT_FILE@"
+      target: /run/d12/deployment.json
+      read_only: true
+      bind: {create_host_path: false}
+    - type: bind
+      source: "@PERSISTENT_ROOT@/.feima-keys"
+      target: /persistent/.feima-keys
+      bind: {create_host_path: false}
+    - type: bind
+      source: "@PERSISTENT_ROOT@/storage"
       target: /persistent/storage
       bind: {create_host_path: false}
     - type: bind
-      source: ${D12_APPROVAL_FILE:?absolute approved D12 JSON}
+      source: "@D12_APPROVAL_FILE@"
       target: /run/d12/approval.json
       read_only: true
       bind: {create_host_path: false}
@@ -45,18 +50,18 @@ services:
       redis: {condition: service_healthy}
   worker:
     <<: *runtime
-    command: [python, -m, worker.main, --stream, "${WORKER_STREAM:?approved deployment-owned stream}"]
+    command: [python, -m, worker.main, --stream, "@WORKER_STREAM@"]
     stop_grace_period: 60s
     depends_on:
       api: {condition: service_healthy}
   mysql:
     profiles: [approved-staging]
     image: mysql:8.4.8@sha256:2952e3be7807f06fc18de50b3ea1a632d5c70d63482ff7d7376fe3aa8999babf
-    env_file: ["${MYSQL_CONFIG_FILE:?protected MySQL initialization env file}"]
+    # Pre-provisioned data only. Initialization is a separate operator action.
     command: [mysqld, --log-bin-trust-function-creators=ON]
     volumes:
       - type: bind
-        source: ${PERSISTENT_ROOT}/mysql
+        source: "@PERSISTENT_ROOT@/mysql"
         target: /var/lib/mysql
         bind: {create_host_path: false}
     healthcheck:
@@ -73,7 +78,7 @@ services:
     command: [redis-server, --appendonly, "yes"]
     volumes:
       - type: bind
-        source: ${PERSISTENT_ROOT}/redis
+        source: "@PERSISTENT_ROOT@/redis"
         target: /data
         bind: {create_host_path: false}
     healthcheck:
@@ -86,16 +91,16 @@ services:
       preflight: {condition: service_completed_successfully}
   nginx:
     profiles: [approved-staging]
-    image: ${NGINX_IMAGE:?explicit approved pinned nginx image digest}
-    ports: ["127.0.0.1:${STAGING_HTTP_PORT:?explicit local staging port}:8080"]
+    image: "@NGINX_IMAGE@"
+    ports: ["127.0.0.1:@STAGING_HTTP_PORT@:8080"]
     volumes:
       - type: bind
-        source: ${RELEASE_ROOT}/infra/nginx.conf
+        source: "@RELEASE_ROOT@/infra/nginx.conf"
         target: /etc/nginx/nginx.conf
         read_only: true
         bind: {create_host_path: false}
       - type: bind
-        source: ${RELEASE_ROOT}/frontend/dist
+        source: "@RELEASE_ROOT@/frontend/dist"
         target: /srv/frontend
         read_only: true
         bind: {create_host_path: false}

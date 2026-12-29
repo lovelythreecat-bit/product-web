@@ -7,9 +7,17 @@ from pydantic import Field, SecretStr, field_validator
 from app.common.types import DTO, FileVersionRef, Timestamp, UserRole
 
 
+class CaptchaView(DTO):
+    challenge_id: str
+    image: str
+    expires_in: int
+
+
 class LoginRequest(DTO):
     account: Annotated[str, Field(min_length=3, max_length=64)]
     password: SecretStr = Field(min_length=10, max_length=128)
+    captcha_id: str = Field(default="", max_length=64, repr=False)
+    captcha_code: str = Field(default="", max_length=32, repr=False)
 
 
 class RegisterRequest(LoginRequest):

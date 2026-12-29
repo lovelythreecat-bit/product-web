@@ -80,7 +80,7 @@ const groups = computed(() => {
         <UiButton v-if="!readOnly" class="button quick-upload" type="button" :disabled="!canUpload" @click="dropError = ''; emit('upload')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ uploading ? '正在上传…' : '上传图片' }}</UiButton>
       </div>
       <p v-if="!readOnly" class="quick-drop-hint">{{ dragDepth > 0 ? '松开即可上传' : '支持拖入图片 · PNG / JPG / WebP' }}</p>
-      <p v-else-if="!materials.length" class="quick-drop-hint">暂无参考图片</p>
+      <p v-else-if="!materials.length" class="quick-drop-hint">暂无数据</p>
       <p v-if="dropError" role="alert" class="field-error">{{ dropError }}</p>
     </section>
     <div class="quick-product-information">
@@ -102,7 +102,7 @@ const groups = computed(() => {
         </dl>
       </section>
     </template>
-    <div v-else class="quick-product-empty"><p>添加商品资料，让这次创作更贴合商品。</p><UiButton v-if="!readOnly" class="button" type="button" :disabled="disabled" @click="emit('edit')">填写商品资料</UiButton></div>
+    <p v-else class="quick-product-empty">暂无数据</p>
     </slot>
     </div>
   </section>

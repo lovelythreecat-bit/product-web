@@ -52,8 +52,8 @@ async function save(){if(!original.value||conflict.value)return
     <p v-if="busy&&!original" role="status">正在读取最新设置…</p>
     <form v-if="original" id="video-settings-form" class="form-stack" @submit.prevent="save">
       <fieldset class="form-stack" :disabled="busy">
-        <label for="video-run-mode">出片方式<UiSelect id="video-run-mode" ref="modeControl" v-model="draft.mode" aria-label="出片方式" data-initial-focus><option value="fake">替身测试</option><option value="real">真实模型</option></UiSelect></label>
-        <p class="field-hint">替身测试使用本地占位分镜和画面，仍由 FFmpeg 合成。真实出片需先配置分镜文本模型和视频生成模型。</p>
+        <label for="video-run-mode">出片方式<UiSelect id="video-run-mode" ref="modeControl" v-model="draft.mode" aria-label="出片方式" data-initial-focus><option value="fake">本地合成</option><option value="real">真实模型</option></UiSelect></label>
+        <p class="field-hint">本地合成使用预设分镜和画面，不调用生成模型。使用真实模型前，请配置分镜文本模型和视频生成模型。</p>
         <label for="video-duration-tiers">可选成片时长（秒）<UiInput id="video-duration-tiers" v-model="draft.duration_tiers" required aria-describedby="video-duration-help" /></label>
         <small id="video-duration-help">每档 1–30 秒，使用逗号分隔；与万相的单段时长上限分别设置。</small>
         <label for="video-default-duration">默认成片时长（秒）<UiSelect id="video-default-duration" v-model="draft.default_duration" aria-label="默认成片时长（秒）" required><option v-for="tier in draft.duration_tiers.split(/[,，\s]+/).filter(Boolean).map(Number)" :key="tier" :value="tier">{{ tier }} 秒</option></UiSelect></label>

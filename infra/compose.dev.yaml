@@ -6,17 +6,13 @@ services:
     # Allows scoped schema owners to create immutable-history triggers with binary logging.
     command: ["mysqld", "--log-bin-trust-function-creators=ON"]
     ports:
-      - "${DEV_BIND_ADDRESS:-127.0.0.1}:13306:3306"
-    environment:
-      MYSQL_ROOT_PASSWORD: TEST_ONLY_root_local
-      MYSQL_DATABASE: ecommerce_ai_dev
-      MYSQL_USER: ecommerce_dev
-      MYSQL_PASSWORD: TEST_ONLY_dev_local
+      - "127.0.0.1:13306:3306"
+    entrypoint: ["bash", "/bootstrap/start-dev.sh"]
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./mysql/01-test-database.sql:/docker-entrypoint-initdb.d/01-test-database.sql:ro
+      - ./mysql:/bootstrap:ro
     healthcheck:
-      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -uroot -e 'SELECT 1' >/dev/null 2>&1"]
+      test: ["CMD", "mysqladmin", "--protocol=tcp", "-h127.0.0.1", "ping", "--silent"]
       interval: 3s
       timeout: 3s
       retries: 40
@@ -27,7 +23,7 @@ services:
     image: public.ecr.aws/docker/library/redis:7.4.8-alpine@sha256:7aec734b2bb298a1d769fd8729f13b8514a41bf90fcdd1f38ec52267fbaa8ee6
     command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - "${DEV_BIND_ADDRESS:-127.0.0.1}:16379:6379"
+      - "127.0.0.1:16379:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -38,12 +34,9 @@ services:
 
   mock-agent:
     image: python:3.12.14-slim@sha256:f77ac9e44ae96ef2c90b8053ea08c31f8be030f824196b0ae4db6d462c84e51f
-    command: ["python", "/mock/server.py"]
-    environment:
-      APP_MODE: mock
-      APP_TEST_ONLY: "true"
+    command: ["python", "/mock/server.py", "--mode", "mock", "--test-only", "--host", "0.0.0.0"]
     ports:
-      - "${DEV_BIND_ADDRESS:-127.0.0.1}:18081:8081"
+      - "127.0.0.1:18081:8081"
     volumes:
       - ../backend/app/agents/mock_server.py:/mock/server.py:ro
     healthcheck:
@@ -57,21 +50,10 @@ services:
     image: python:3.12.14-slim@sha256:f77ac9e44ae96ef2c90b8053ea08c31f8be030f824196b0ae4db6d462c84e51f
     working_dir: /workspace/backend
     entrypoint: ["sh", "/workspace/infra/scripts/test-backend.sh"]
-    environment:
-      APP_MODE: mock
-      TEST_ONLY: "true"
-      TEST_DATABASE_URL: mysql+pymysql://ecommerce_test:TEST_ONLY_test_local@mysql:3306/ecommerce_ai_test_t07_20261011?charset=utf8mb4
-      TEST_REDIS_URL: redis://redis:6379/15
-      PYTHONDONTWRITEBYTECODE: "1"
-      UV_PROJECT_ENVIRONMENT: /runtime/venv
-      UV_CACHE_DIR: /runtime/cache
-      UV_LINK_MODE: copy
-      UV_PYTHON_DOWNLOADS: never
-      UV_HTTP_TIMEOUT: "30"
-      UV_HTTP_RETRIES: "1"
     volumes:
       - ../backend:/workspace/backend:ro
-      - ./scripts/test-backend.sh:/workspace/infra/scripts/test-backend.sh:ro
+      - ./env.example:/workspace/infra/env.example:ro
+      - ./scripts:/workspace/infra/scripts:ro
       - test_runtime:/runtime
     depends_on:
       mysql:

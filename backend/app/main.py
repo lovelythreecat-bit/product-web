@@ -5,7 +5,6 @@ import tempfile
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Response
-from redis import Redis
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -27,12 +26,14 @@ from app.common.health import LiveResponse, ReadyResponse
 from app.common.openapi import install_openapi
 from app.config import Settings, load_runtime_settings
 from app.conversations.routes import router as conversations_router
-from app.db import create_db_engine, database_schema_current
+from app.db import create_db_engine, create_redis_client, database_schema_current
 from app.events.fragments import TestFragmentHub
 from app.events.routes import router as events_router
 from app.investigations.routes import router as investigations_router
 from app.ledger.routes import router as ledger_router
 from app.ledger.service import LedgerError
+from app.payments.control import router as payment_control_router
+from app.payments.routes import router as payments_router
 from app.policies.service import PolicyGateError
 from app.quick_generation.errors import QuickGenerationError
 from app.quick_generation.routes import router as quick_generation_router
@@ -73,13 +74,7 @@ def create_app(settings: Settings) -> FastAPI:
                               exc.detail if isinstance(exc.detail, str) else "请求无法完成。")
     application.state.settings = settings
     application.state.engine = engine
-    application.state.auth_redis = (
-        Redis.from_url(
-            settings.redis_url.get_secret_value(), socket_timeout=3, socket_connect_timeout=3
-        )
-        if settings.redis_url
-        else None
-    )
+    application.state.auth_redis = create_redis_client(settings)
     application.state.auth_rate_prefix = "auth-rate:"
     application.state.event_fragments = (
         TestFragmentHub() if settings.mode == "mock" and settings.test_only else None
@@ -102,6 +97,8 @@ def create_app(settings: Settings) -> FastAPI:
     application.include_router(works_router)
     application.include_router(lifecycle_router)
     application.include_router(ledger_router)
+    application.include_router(payments_router)
+    application.include_router(payment_control_router)
     application.include_router(investigations_router)
     application.include_router(events_router)
     register_error_handlers(application)
@@ -231,4 +228,8 @@ def create_app(settings: Settings) -> FastAPI:
 
 def application() -> FastAPI:
     """uvicorn app.main:application --factory"""
-    return create_app(load_runtime_settings())
+    from app.credentials import prepare_credentials
+
+    app = create_app(load_runtime_settings())
+    prepare_credentials(app.state.settings, app.state.engine)
+    return app

@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import os
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -32,6 +33,73 @@ def load(name):
 
 storage = load("verify_storage")
 backup = load("backup_restore")
+reconcile = load("reconcile")
+staging = load("render_staging")
+
+
+def test_staging_template_requires_pinned_images_and_literal_mounts(tmp_path):
+    inventory = tmp_path / "deployment.json"
+    values = {
+        "STAGING_PROJECT": "isolated",
+        "APP_IMAGE": "local/app@sha256:" + "1" * 64,
+        "NGINX_IMAGE": "local/nginx@sha256:" + "2" * 64,
+        "APP_CONFIG_FILE": str(tmp_path / "app.conf"),
+        "D12_APPROVAL_FILE": str(tmp_path / "approval.json"),
+        "PERSISTENT_ROOT": str(tmp_path / "data"),
+        "RELEASE_ROOT": str(tmp_path / "code"),
+        "WORKER_STREAM": "isolated:stream",
+        "STAGING_HTTP_PORT": 10080,
+    }
+    inventory.write_text(json.dumps(values))
+    rendered = staging.render(inventory)
+    assert "/app/backend/.env" in rendered and "127.0.0.1:10080:8080" in rendered
+    assert "env_file:" not in rendered and "environment:" not in rendered
+    assert "@RELEASE_ROOT@" not in rendered
+    for changes in (
+        {"APP_IMAGE": "local/app:latest"},
+        {"APP_CONFIG_FILE": "relative"},
+        {"PERSISTENT_ROOT": str(tmp_path / "$HOME")},
+        {"PERSISTENT_ROOT": str(tmp_path / "code" / "data")},
+        {"APP_DATABASE_URL": "unexpected"},
+    ):
+        inventory.write_text(json.dumps({**values, **changes}))
+        with pytest.raises(ValueError):
+            staging.render(inventory)
+
+
+
+def test_operations_use_protected_database_file_only(tmp_path, monkeypatch):
+    root = tmp_path / "storage"
+    root.mkdir()
+    path = tmp_path / "database.url"
+    path.write_text("mysql+pymysql://operator@127.0.0.1:13306/test_db\n", encoding="utf-8-sig")
+    path.chmod(0o600)
+    monkeypatch.setenv("OPS_DATABASE_URL", "invalid")
+    url = storage.protected_database_url(path, exclude_root=root)
+    assert (url.host, url.port, url.database) == ("127.0.0.1", 13306, "test_db")
+    with pytest.raises(ValueError, match="protected_database_file"):
+        storage.protected_database_url(path, exclude_root=tmp_path)
+    with pytest.raises(ValueError, match="absolute_path"):
+        storage.protected_database_url(path.name, exclude_root=root)
+    if os.name == "posix":
+        path.chmod(0o644)
+        with pytest.raises(ValueError, match="protected_database_file"):
+            storage.protected_database_url(path, exclude_root=root)
+
+
+def test_reconcile_invalid_file_does_not_print_private_data(tmp_path, monkeypatch, capsys):
+    root = tmp_path / "storage"
+    root.mkdir()
+    path = tmp_path / "database.url"
+    path.write_text("invalid-private-input", encoding="utf-8")
+    path.chmod(0o600)
+    monkeypatch.setattr(
+        sys, "argv", ["reconcile", "--database-url-file", str(path), "--storage-root", str(root)]
+    )
+    assert reconcile.main() == 1
+    output = capsys.readouterr()
+    assert json.loads(output.out) == {"ok": False, "code": "operations_unavailable"}
+    assert output.err == ""
 
 
 def test_backup_detects_missing_file_and_includes_public_cleanup(tmp_path):
@@ -132,6 +200,8 @@ def test_restore_marker_blocks_all_api_and_trace_ignores_input(tmp_path):
             response = client.get(route)
             assert response.status_code == 503
             assert response.headers["cache-control"] == "no-store"
+            assert response.json()["error"]["code"] == "RESTORE_ISOLATED"
+            assert response.json()["trace_id"] == response.headers["x-trace-id"]
 
 
 def test_telemetry_drops_untrusted_identifiers(monkeypatch):

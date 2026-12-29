@@ -18,7 +18,7 @@ export const outputs: { value: api.ImageOutput; label: string; count: number; de
 ]
 export const platforms = [['amazon', 'Amazon'], ['taobao', '淘宝'], ['tmall', '天猫'], ['jd', '京东'], ['pinduoduo', '拼多多'], ['shopee', 'Shopee'], ['lazada', 'Lazada'], ['shein', 'SHEIN'], ['temu', 'Temu']]
 export const copyTypeChoices = ['宣传文案', '商品标题', '卖点描述', '详情介绍', '社交平台文案', '直播口播', '营销策略']
-export const emptyDraft = (): api.QuickDraft => ({ product_version: null, material_versions: [], copy_parameters: { platform: '淘宝', tone: '自然' }, copy_types: [...copyTypeChoices], copy_texts: {}, copy_instruction: '', copy_text: '', image_platform: '', image_outputs: [], image_instruction: '', video_first_frame_file_id: '', video_instruction: '' })
+export const emptyDraft = (): api.QuickDraft => ({ product_version: null, material_versions: [], copy_parameters: { platform: '淘宝', tone: '自然' }, copy_types: [...copyTypeChoices], copy_texts: {}, copy_instruction: '', copy_text: '', image_platform: '', image_outputs: [], image_instruction: '', video_first_frame_file_id: '', video_duration_seconds: 5, video_instruction: '' })
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value))
 export function useQuickGeneration() {
   const route = useRoute(), router = useRouter()
@@ -380,7 +380,7 @@ export function useQuickGeneration() {
     if (!agent || !product.value || !run.value) return
     if (target === 'image' && !draft.value.image_platform || target === 'video' && !draft.value.video_first_frame_file_id) return
     estimateBusy.value = true
-    const parameters = target === 'copy' ? Object.fromEntries(Object.entries(draft.value.copy_parameters).filter(([key]) => !['audience', 'max_chars', 'extra_instructions'].includes(key))) : target === 'image' ? { platform: draft.value.image_platform } : { first_frame_file_id: draft.value.video_first_frame_file_id }
+    const parameters = target === 'copy' ? Object.fromEntries(Object.entries(draft.value.copy_parameters).filter(([key]) => !['audience', 'max_chars', 'extra_instructions'].includes(key))) : target === 'image' ? { platform: draft.value.image_platform } : { first_frame_file_id: draft.value.video_first_frame_file_id, duration_seconds: draft.value.video_duration_seconds }
     const confirmedCopy = run.value.state.confirmed_copy || ''
     const confirmedTypes = copyEntries.value.map(entry => entry.key)
     const detailCopy = confirmedCopy && confirmedTypes.includes('详情介绍')

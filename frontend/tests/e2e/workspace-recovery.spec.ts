@@ -15,7 +15,7 @@ test('reopening restores a running task and a new conversation can submit indepe
   await page.route('**/api/v1/**', async route => {
     const request = route.request(), url = new URL(request.url()), path = url.pathname
     if (request.method() === 'POST') posts.push(path)
-    if (path === '/api/v1/me') return route.fulfill({ json: { user_id: 'recovery-user', username: '恢复测试', role: 'user', status: 'active' } })
+    if (path === '/api/v1/me') return route.fulfill({ json: { user_id: 'recovery-user', username: '清音数码', role: 'user', status: 'active' } })
     if (path === '/api/v1/account') return route.fulfill({ json: { available: 100, frozen: 8 * tasks.length, consumed: 0 } })
     if (path === '/api/v1/agents') return route.fulfill({ json: [{ agent_id: 'text-agent', version: 'text-agent-v1', protocol_version: 'text-agent-v1', name: '文案', kind: 'copy', enabled: true, input_support: { product_required_fields: ['name'], min_materials: 0, max_materials: 3, instruction_required: false } }] })
     if (path === '/api/v1/conversations') {

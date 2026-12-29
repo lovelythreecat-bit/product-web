@@ -39,7 +39,7 @@ function downloadLabel(index: number) {
           <img v-else-if="work.kind === 'image'" :src="fileContentUrl(item.file_id)" :alt="'完整生成作品 ' + (index + 1)" loading="eager" role="button" tabindex="0" aria-haspopup="dialog" :aria-label="'放大图片 ' + (index + 1)" @click="openPreview(index)" @keydown.enter.prevent="openPreview(index)" @keydown.space.prevent="openPreview(index)" />
           <video v-else :src="fileContentUrl(item.file_id)" controls preload="metadata" playsinline />
         </div>
-        <p v-if="!work.items.length" class="field-hint">暂无可展示的完整成果，请重新读取作品。</p>
+        <p v-if="!work.items.length" class="field-hint">暂无数据</p>
       </div>
       <div class="action-row result-actions">
         <UiButton v-if="work.items.length && !(hideCopyFileActions && work.kind === 'copy')" class="button" type="button" @click="openPreview()">预览</UiButton>
@@ -70,7 +70,7 @@ function downloadLabel(index: number) {
         <slot v-if="index === work.items.length - 1" name="actions" />
       </div>
     </div>
-    <p v-if="!work.items.length" class="field-hint">暂无可展示的完整成果，请重新读取作品。</p>
+    <p v-if="!work.items.length" class="field-hint">暂无数据</p>
     </template>
     <p v-if="galleryLayout || feedback" class="result-feedback" role="status">{{ feedback }}</p>
     <AppDialog v-model:open="preview" title="作品预览"><div v-if="preview && selectedItem" class="preview-gallery" @keydown.left.prevent="movePreview(-1)" @keydown.right.prevent="movePreview(1)">

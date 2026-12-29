@@ -363,7 +363,7 @@ watch([conversationId, requestedTaskId], () => { confirmationOpen.value = false;
         <section class="creation-section product-section" aria-label="商品资料">
           <div class="section-heading"><h3><svg class="section-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6" /></svg>商品资料</h3><UiButton v-if="!taskReadOnly" class="button text-button" type="button" @click="editProduct">{{ draft.product?.product.name ? '编辑资料' : '填写资料' }}</UiButton></div>
           <dl v-if="productEntries.length" class="product-details"><div v-for="entry in productEntries" :key="entry.key" :class="{ 'product-wide': ['name', 'description', 'sellingPoints', 'notes', 'audience', 'scene', 'package'].includes(entry.key) || entry.label.length > 5 || String(entry.value).length > 24 }"><dt>{{ entry.label }}</dt><dd>{{ entry.value }}</dd></div></dl>
-          <p v-else class="product-empty" :role="productRestoring ? 'status' : undefined">{{ productRestoring ? '正在回填历史商品资料…' : '添加商品资料，让创作更贴合商品。' }}</p>
+          <p v-else class="product-empty" :role="productRestoring ? 'status' : undefined">{{ productRestoring ? '正在回填历史商品资料…' : '暂无数据' }}</p>
           <div class="product-materials" role="group" aria-label="商品图片">
           <p class="material-label">参考图片 <small v-if="agent">{{ agent.input_support.min_materials > 0 ? '（必填）' : '（选填）' }} · {{ draft.materials.length }} / {{ materialLimit }}</small></p>
           <p v-if="draft.missingMaterials" class="field-error" role="alert">来源素材已不可用，请补传 {{ draft.missingMaterials }} 张商品图片。</p>
@@ -372,7 +372,8 @@ watch([conversationId, requestedTaskId], () => { confirmationOpen.value = false;
             <div class="material-copy"><strong>商品参考图 {{ index + 1 }}</strong><small>已上传</small></div>
             <div v-if="!taskReadOnly" class="material-actions"><UiButton v-if="agent?.input_support.max_materials === 1" class="button replace-material" type="button" :disabled="uploadBusy" @click="materialUpload?.click()">更换图片</UiButton><UiButton class="button text-button" type="button" @click="draft.materials.splice(index, 1)">移除引用</UiButton></div>
           </div>
-          <div v-if="!taskReadOnly && (!draft.materials.length || agent?.input_support.max_materials !== 1)" class="upload-control"><p v-if="!draft.materials.length">尚未选择图片</p><UiButton class="button" type="button" :disabled="uploadBusy || !agent || agent.input_support.max_materials !== 1 && draft.materials.length >= materialLimit" @click="materialUpload?.click()">{{ draft.materials.length ? '添加商品图片' : '选择图片' }}</UiButton></div>
+          <p v-if="!draft.materials.length && !draft.missingMaterials && !uploadBusy" class="product-empty">暂无数据</p>
+          <div v-if="!taskReadOnly && (!draft.materials.length || agent?.input_support.max_materials !== 1)" class="upload-control"><UiButton class="button" type="button" :disabled="uploadBusy || !agent || agent.input_support.max_materials !== 1 && draft.materials.length >= materialLimit" @click="materialUpload?.click()">{{ draft.materials.length ? '添加商品图片' : '选择图片' }}</UiButton></div>
           <input id="material-upload" ref="materialUpload" hidden aria-label="上传商品图片" type="file" accept="image/png,image/jpeg,image/webp" :disabled="uploadBusy || !agent || agent.input_support.max_materials !== 1 && draft.materials.length >= materialLimit" @change="upload" />
           <p v-if="uploadBusy" role="status">正在保存图片…</p>
           </div>
@@ -396,7 +397,7 @@ watch([conversationId, requestedTaskId], () => { confirmationOpen.value = false;
         <TaskCard v-if="selectedTask" :key="selectedTask.task.task_id" :detail="selectedTask" :agent="agents.find(a => a.agent_id === selectedTask!.agent_id)" :fragment="fragments[selectedTask.task.task_id]" @regenerate="regenerate" @media-changed="refreshResults" />
         <div v-else-if="resultsLoading" class="results-skeleton" role="status" aria-label="正在读取任务产物"><div class="skeleton-heading"><span/><span/></div><div class="skeleton-artifact"/><div class="skeleton-actions"><span/><span/></div></div>
         <div v-else-if="requestedTaskId || selectedTaskId" class="empty-state task-unavailable"><span class="empty-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v14H5z M8 9h8 M8 13h5" /></svg></span><h3>暂时无法展示该任务</h3><p>请重新读取，或从最近任务中选择其他任务。</p><UiButton class="button" type="button" @click="stream.reconnect">重新读取任务</UiButton></div>
-        <WorkspaceEmptyState v-else :kind="agent?.kind" :from-source="!!(draft.sourceTaskId || draft.sourceWorkId)" />
+        <WorkspaceEmptyState v-else />
       </div>
     </section>
   </div>

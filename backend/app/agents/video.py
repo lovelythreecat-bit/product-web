@@ -3,8 +3,7 @@
 Create fixes a planning snapshot; confirm fixes the upstream generation snapshot at
 that later instant. There is no expected-config-version API to close that window.
 The task uses versioned audio preferences and no independent real audio models;
-legacy tasks remain silent. Duration uses the upstream default and
-the resolved options must be shown in the plan before the user confirms.
+legacy tasks remain silent. New quotes pin duration. Only historical snapshots can use the upstream default.
 """
 
 import hashlib
@@ -471,6 +470,8 @@ class VideoAgentAdapter:
             or document.get("first_frame_asset_id") != body["first_frame_asset_id"]
             or type(document.get("duration_seconds")) is not int
             or not 1 <= document["duration_seconds"] <= 30
+            or (body["video_options"].get("duration_seconds") is not None
+                and document["duration_seconds"] != body["video_options"]["duration_seconds"])
             or any(
                 type(document.get(key)) is not bool for key in ("subtitles", "voiceover", "music")
             )

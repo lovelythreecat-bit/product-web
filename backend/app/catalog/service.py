@@ -462,18 +462,21 @@ class CatalogService:
         return spec, agent
 
     def _agent_quote(self, input, agent_id):
-        from app.catalog.parameters import read_parameters
+        from app.catalog.parameters import VIDEO_PRICE_FIELDS, read_parameters
 
         spec, agent = self.single_context(agent_id)
         config = read_parameters(self.session, self.mode)
-        credits = getattr(
-            config,
-            {"copy": "text_price", "image": "image_price", "video": "video_price"}[agent.kind],
-        )
+        input = InputSnapshot.model_validate(input.model_dump())
+        if agent.kind == "video":
+            seconds = input.parameters.get("duration_seconds")
+            if type(seconds) is not int or seconds not in VIDEO_PRICE_FIELDS:
+                raise CatalogError()
+            credits = getattr(config, VIDEO_PRICE_FIELDS[seconds])
+        else:
+            credits = getattr(config, {"copy": "text_price", "image": "image_price"}[agent.kind])
         if credits is None or config.version is None:
             raise CatalogError("FEATURE_NOT_ENABLED", 403)
         support = agent.input_support
-        input = InputSnapshot.model_validate(input.model_dump())
         if (
             not input.product_version.strip()
             or any(not input.product.get(key) for key in support.product_required_fields)

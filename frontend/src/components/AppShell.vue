@@ -11,12 +11,12 @@ import { session } from '../features/auth/session'
 import '../styles/app-header.css'
 
 const route = useRoute()
-const isHome = computed(() => route.path === '/' || route.path.replace(/\/$/, '') === '/ai-customer-service')
+const isHome = computed(() => ['', '/home', '/ai-customer-service'].includes(route.path.replace(/\/$/, '')))
 const isAuth = computed(() => ['/login', '/register'].includes(route.path))
 const inWorkspace = computed(() => route.path.startsWith('/workspace'))
 const inAdmin = computed(() => route.path.startsWith('/admin'))
 const inCollection = computed(() => ['/works', '/account'].includes(route.path))
-const adminListPage = computed(() => ['/admin/tasks', '/admin/users', '/admin/credits', '/admin/logs'].includes(route.path))
+const adminListPage = computed(() => ['/admin/tasks', '/admin/users', '/admin/credits', '/admin/logs'].includes(route.path.replace(/\/$/, '')))
 const showSidebar = computed(() => !!session.profile.value && (inWorkspace.value || inAdmin.value))
 const adminLinks = [{to:'/admin/tasks',label:'任务与异常'},{to:'/admin/users',label:'用户管理'},{to:'/admin/credits',label:'积分管理'},{to:'/admin/agents',label:'Agent 配置'},{to:'/admin/parameters',label:'参数配置'},{to:'/admin/usage',label:'运营总览'},{to:'/admin/logs',label:'操作日志'}]
 watch(session.epoch, () => { if (session.profile.value) void session.refreshAccount().catch(() => {}) }, { immediate: true })
@@ -47,7 +47,6 @@ watch(session.epoch, () => { if (session.profile.value) void session.refreshAcco
         <p class="sidebar-balance"><span>可用积分</span><strong v-if="session.account.value">{{ session.account.value.available }}</strong><span v-else>积分读取中</span></p>
         <small v-if="session.account.value">冻结 {{ session.account.value.frozen }} · 已消费 {{ session.account.value.consumed }}</small>
         <RouterLink class="button" data-testid="header-recharge" to="/recharge"><AppIcon name="credits" />充值积分</RouterLink>
-        <small>在线充值暂未开放</small>
       </div>
     </aside>
     <main id="main-content" tabindex="-1"><RouterView :key="session.epoch.value" /></main>

@@ -148,9 +148,9 @@ async function save() {
   } catch { if (active && revision === editRevision && epoch === session.epoch.value) saveError.value = '保存未完成，输入已保留，请重试。' }
   finally { if (active) saving.value = false }
 }
-function formatTime(value: string | null | undefined) { return value ? new Date(value).toLocaleString('zh-CN') : '暂无记录' }
+function formatTime(value: string | null | undefined) { return value ? new Date(value).toLocaleString('zh-CN') : '暂无数据' }
 function profileStatus(status: string | undefined) { return status === 'active' ? '正常' : status === 'disabled' ? '已停用' : '状态待确认' }
-const kinds: Record<string, string> = { signup: '注册赠送', registration_grant: '注册赠送', register_grant: '注册赠送', grant: '积分发放', admin_grant: '管理员发放', freeze: '任务冻结', consume: '任务消费', release: '冻结退回' }
+const kinds: Record<string, string> = { alipay: '支付宝充值', signup: '注册赠送', registration_grant: '注册赠送', register_grant: '注册赠送', grant: '积分发放', admin_grant: '管理员发放', freeze: '任务冻结', consume: '任务消费', release: '冻结退回' }
 const taskStates: Record<string, string> = { SUBMITTED: '已提交', QUEUED: '排队中', SUBMITTING: '正在受理', RUNNING: '生成中', INVESTIGATING: '待核查', SAVING: '正在保存', SAVE_RECOVERY: '保存恢复中', SUCCEEDED: '生成成功', FAILED: '生成失败', MANUALLY_CLOSED: '已人工关闭' }
 const settlements: Record<string, string> = { FROZEN: '积分冻结', CONSUMED: '积分已消费', RELEASED: '积分已退回' }
 function showDetail(entry: LedgerEntry) { source.value = null; sourceError.value = ''; detail.value = entry; detailOpen.value = true }
@@ -188,7 +188,13 @@ const EntryColumn = ElTableColumn<LedgerEntry>
         <div class="consumption-summary" aria-live="polite"><span>{{ consumptionScope }}</span><span>文案 <strong>{{ consumption?.copy ?? '—' }}</strong></span><span>图片 <strong>{{ consumption?.image ?? '—' }}</strong></span><span>视频 <strong>{{ consumption?.video ?? '—' }}</strong></span><span v-if="consumption?.other">其他 <strong>{{ consumption.other }}</strong></span></div>
         <p v-if="error" class="field-error" role="alert">{{ error }}</p><p v-if="loading" class="ledger-feedback" role="status">正在读取积分记录…</p>
         <div class="ledger-table" tabindex="0" role="region" aria-label="积分流水列表" :aria-busy="loading">
-          <ElTable ref="ledgerTable" :data="entries" height="100%" row-key="ledger_id" class="ui-data-table" :empty-text="loading ? '正在读取积分记录…' : '暂无积分流水。'"><EntryColumn :min-width="175"><template #header>类型 / 时间</template><template #default="{ row: entry }"><span :data-ledger-id="entry.ledger_id"><strong>{{ kinds[entry.kind] || '积分变动' }}</strong><small>{{ new Date(entry.created_at).toLocaleString('zh-CN') }}</small></span></template></EntryColumn><EntryColumn :width="84"><template #header>数量</template><template #default="{ row: entry }"><span class="ledger-amount">{{ entry.amount }}</span></template></EntryColumn><EntryColumn :min-width="155"><template #header>关联任务</template><template #default="{ row: entry }"><UiButton v-if="entry.task_id" type="button" class="ledger-source" @click="showDetail(entry); showSource(true)">{{ entry.task_name || '历史任务' }}</UiButton><span v-else>注册 / 积分发放</span></template></EntryColumn><EntryColumn :width="116"><template #header>操作</template><template #default="{ row: entry }"><UiButton type="button" class="button ledger-detail" :aria-label="'查看流水 ' + entry.ledger_id" @click="showDetail(entry)">查看详情</UiButton></template></EntryColumn></ElTable>
+          <ElTable ref="ledgerTable" :data="entries" height="100%" row-key="ledger_id" class="ui-data-table" :empty-text="loading ? '正在读取积分记录…' : '暂无数据'">
+            <EntryColumn :min-width="100"><template #header>类型</template><template #default="{ row: entry }"><strong :data-ledger-id="entry.ledger_id">{{ kinds[entry.kind] || '积分变动' }}</strong></template></EntryColumn>
+            <EntryColumn :min-width="175"><template #header>时间</template><template #default="{ row: entry }">{{ formatTime(entry.created_at) }}</template></EntryColumn>
+            <EntryColumn :width="84"><template #header>数量</template><template #default="{ row: entry }"><span class="ledger-amount">{{ entry.amount }}</span></template></EntryColumn>
+            <EntryColumn :min-width="140"><template #header>关联任务</template><template #default="{ row: entry }"><UiButton v-if="entry.task_id" type="button" class="ledger-source" @click="showDetail(entry); showSource(true)">{{ entry.task_name || '历史任务' }}</UiButton><span v-else>—</span></template></EntryColumn>
+            <EntryColumn :width="116"><template #header>操作</template><template #default="{ row: entry }"><UiButton type="button" class="button ledger-detail" :aria-label="'查看流水 ' + entry.ledger_id" @click="showDetail(entry)">查看详情</UiButton></template></EntryColumn>
+          </ElTable>
         </div>
         <footer class="ledger-footer"><UiPagination :page="currentPage" :total="total" :disabled="loading" label="积分流水分页" @change="changePage" />
         </footer>
@@ -207,7 +213,34 @@ const EntryColumn = ElTableColumn<LedgerEntry>
       <p v-if="saveError" role="alert" class="field-error">{{ saveError }}</p>
     </form><template #actions><UiButton type="submit" form="profile-form" class="button primary" :disabled="saving || uploading">{{ saving ? '正在保存…' : '保存资料' }}</UiButton></template>
   </AppDrawer>
-  <AppDrawer v-model:open="detailOpen" title="积分流水详情"><template v-if="detail"><dl class="detail-list"><dt>流水 / 时间</dt><dd>{{ detail.ledger_id }}<br>{{ new Date(detail.created_at).toLocaleString('zh-CN') }}</dd><dt>类型 / 数量</dt><dd>{{ kinds[detail.kind] || '积分变动' }} / {{ detail.amount }} 积分</dd><dt>关联任务</dt><dd>{{ detail.task_name || (detail.task_id ? '历史任务' : '无') }}<small v-if="detail.task_id" class="ledger-task-id">{{ detail.task_id }}</small></dd><dt>说明</dt><dd>{{ detail.reason }}</dd></dl><h3>变更前</h3><dl class="detail-list"><dt>可用 / 冻结 / 已消费</dt><dd>{{ detail.balances_before.available }} / {{ detail.balances_before.frozen }} / {{ detail.balances_before.consumed }}</dd></dl><h3>变更后</h3><dl class="detail-list"><dt>可用 / 冻结 / 已消费</dt><dd>{{ detail.balances_after.available }} / {{ detail.balances_after.frozen }} / {{ detail.balances_after.consumed }}</dd></dl><UiButton v-if="detail.task_id" type="button" class="button" :disabled="sourceLoading" @click="showSource(true)">{{ sourceLoading ? '正在读取…' : '查看来源会话' }}</UiButton><p v-if="sourceError" class="field-error" role="alert">{{ sourceError }}</p><section v-if="source" data-testid="source-task"><h3>来源任务</h3><dl class="detail-list"><dt>任务编号</dt><dd>{{ source.task.task_id }}</dd><dt>创作指令</dt><dd>{{ source.input.instruction }}</dd><dt>原始报价</dt><dd>{{ source.task.quote.credits }} 积分</dd><dt>任务状态 / 结算状态</dt><dd>{{ taskStates[source.task.state] || '状态待确认' }} / {{ settlements[source.task.settlement_state] || '结算待确认' }}</dd></dl></section></template></AppDrawer>
+  <AppDrawer v-model:open="detailOpen" title="积分流水详情">
+    <template v-if="detail">
+      <dl class="detail-list">
+        <dt>流水编号</dt><dd>{{ detail.ledger_id }}</dd>
+        <dt>时间</dt><dd>{{ formatTime(detail.created_at) }}</dd>
+        <dt>类型</dt><dd>{{ kinds[detail.kind] || '积分变动' }}</dd>
+        <dt>数量</dt><dd>{{ detail.amount }} 积分</dd>
+        <dt>关联任务</dt><dd>{{ detail.task_name || (detail.task_id ? '历史任务' : '无') }}</dd>
+        <template v-if="detail.task_id"><dt>任务编号</dt><dd>{{ detail.task_id }}</dd></template>
+        <dt>说明</dt><dd>{{ detail.reason }}</dd>
+      </dl>
+      <template v-for="(balances, index) in [detail.balances_before, detail.balances_after]" :key="index">
+        <h3>{{ index === 0 ? '变更前' : '变更后' }}</h3>
+        <dl class="detail-list"><dt>可用</dt><dd>{{ balances.available }}</dd><dt>冻结</dt><dd>{{ balances.frozen }}</dd><dt>已消费</dt><dd>{{ balances.consumed }}</dd></dl>
+      </template>
+      <UiButton v-if="detail.task_id" type="button" class="button" :disabled="sourceLoading" @click="showSource(true)">{{ sourceLoading ? '正在读取…' : '查看来源会话' }}</UiButton>
+      <p v-if="sourceError" class="field-error" role="alert">{{ sourceError }}</p>
+      <section v-if="source" data-testid="source-task"><h3>来源任务</h3>
+        <dl class="detail-list">
+          <dt>任务编号</dt><dd>{{ source.task.task_id }}</dd>
+          <dt>创作指令</dt><dd>{{ source.input.instruction }}</dd>
+          <dt>原始报价</dt><dd>{{ source.task.quote.credits }} 积分</dd>
+          <dt>任务状态</dt><dd>{{ taskStates[source.task.state] || '状态待确认' }}</dd>
+          <dt>结算状态</dt><dd>{{ settlements[source.task.settlement_state] || '结算待确认' }}</dd>
+        </dl>
+      </section>
+    </template>
+  </AppDrawer>
   <ChangePasswordDrawer v-model:open="passwordOpen" />
 </template>
 <style scoped>
@@ -259,16 +292,13 @@ const EntryColumn = ElTableColumn<LedgerEntry>
 .consumption-summary { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; flex-shrink:0; padding:4px 0 12px; font-size:13px; }
 .consumption-summary>span:first-child { color:var(--color-muted); }
 .consumption-summary strong { font-weight:600; font-variant-numeric:tabular-nums; }
-.ledger-task-id { display:block; margin-top:4px; color:var(--color-muted); }
 .ledger-feedback { margin:0 0 8px; font-size:14px; }
 .ledger-table { flex:1; min-height:0; overflow:hidden; overscroll-behavior:contain; max-width:100%; border:1px solid var(--color-border); border-radius:8px; }
 .ledger-table>.ui-data-table { width:100%; }
-.ledger-table small { display:block; margin-top:3px; font-size:12px; white-space:nowrap; }
 .ledger-table strong { font-size:14px; font-weight:500; }
 .ledger-amount { font-weight:600; font-variant-numeric:tabular-nums; }
 .ledger-source { height:auto; min-height:36px; white-space:normal; border:0; background:none; color:var(--color-primary); text-align:left; padding:0; max-width:150px; overflow-wrap:anywhere; text-decoration:underline; text-underline-offset:3px; }
 .ledger-detail { border-color:transparent; background:transparent; color:var(--color-primary); padding-inline:8px; }
-.ledger-empty { display:grid; place-content:center; height:100%; min-height:80px; margin:0; font-size:14px; }
 .ledger-footer { flex-shrink:0; }
 @media(min-width:701px) and (max-height:800px) {
   .account-columns>section { padding:20px; }

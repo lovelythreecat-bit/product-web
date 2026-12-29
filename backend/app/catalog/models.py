@@ -105,7 +105,10 @@ class ParameterConfig(Base):
     mode: Mapped[str] = mapped_column(String(16))
     text_price: Mapped[int | None] = mapped_column(BigInteger)
     image_price: Mapped[int | None] = mapped_column(BigInteger)
-    video_price: Mapped[int | None] = mapped_column(BigInteger)
+    video_price: Mapped[int | None] = mapped_column(BigInteger)  # 5 seconds
+    video_price_10s: Mapped[int | None] = mapped_column(BigInteger)
+    video_price_15s: Mapped[int | None] = mapped_column(BigInteger)
+    video_price_30s: Mapped[int | None] = mapped_column(BigInteger)
     assist_base_url: Mapped[str | None] = mapped_column(String(2048))
     assist_model: Mapped[str | None] = mapped_column(String(200))
     assist_key_ciphertext: Mapped[bytes | None] = mapped_column(LargeBinary)

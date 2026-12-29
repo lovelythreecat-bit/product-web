@@ -1,5 +1,7 @@
 # 首页部署一致性验收（2026-10-29）
 
+> 已脱敏。文中的示例地址和目录用于说明历史发布流程。原始记录单独保管。
+
 用户要求线上首页包含本地图片，内容与本地一致。本次仅发布现有两张首页创作示例插图，不迁移用户素材、作品或任务历史。
 
 ## 修改
@@ -22,8 +24,8 @@
 ## 发布与回滚
 
 - 线上入口：http://feimadianshang.online/ （HTTP 80，未启用 HTTPS）。
-- 部署目录：`/opt/yingzuo/releases/20261029/web/frontend/dist`。
-- 先复制资源、最后替换 index.html；原版本备份：`/srv/yingzuo/backups/homepage-before-20261029.tar.gz`。
+- 部署目录：`<发布目录>`。
+- 先复制资源、最后替换 index.html；原版本备份：`<备份文件>`。
 - 回滚时先将备份解压到临时目录，核对资源后复制到 dist，最后原子替换 index.html。
 
 验收数据与截图见 [记录目录](homepage-deployment-parity-2026-10-29/)。手机验收依据 home-browser-07.mjs 当轮输出：两侧 viewport=390×844、clientWidth=390，contentEqual/imagesEqual/layoutEqual 均为 true。七个区块尺寸依次为 390×757、390×72、390×1310、390×1323、390×656、390×477、390×236。之前中断的浏览器轮次延迟覆盖了手机 JSON，因此不将被覆盖的文件归档为本次通过记录。

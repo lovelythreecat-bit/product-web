@@ -1,0 +1,640 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "飞马 · 四项目全链路架构",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1300,
+      624
+    ]
+  },
+  "components": [
+    {
+      "id": "user-web",
+      "type": "frontend",
+      "label": "用户 / Vue 前端",
+      "sublabel": "提交创作 · 确认方案",
+      "pos": [
+        19.5,
+        221
+      ],
+      "size": [
+        123.5,
+        55.9
+      ]
+    },
+    {
+      "id": "platform-api",
+      "type": "backend",
+      "label": "web · 平台 API",
+      "sublabel": "鉴权 / 受理 / 方案操作",
+      "pos": [
+        195,
+        221
+      ],
+      "size": [
+        143,
+        55.9
+      ]
+    },
+    {
+      "id": "platform-db",
+      "type": "database",
+      "label": "web · MySQL",
+      "sublabel": "任务 / Outbox / 事件",
+      "pos": [
+        282.75,
+        45.5
+      ],
+      "size": [
+        143,
+        55.9
+      ]
+    },
+    {
+      "id": "platform-worker",
+      "type": "backend",
+      "label": "web · Worker",
+      "sublabel": "投递 / 消费 / 租约恢复",
+      "pos": [
+        370.5,
+        221
+      ],
+      "size": [
+        143,
+        55.9
+      ]
+    },
+    {
+      "id": "platform-redis",
+      "type": "messagebus",
+      "label": "Redis Streams",
+      "sublabel": "唤醒 / 消费组 / ACK",
+      "pos": [
+        546,
+        45.5
+      ],
+      "size": [
+        143,
+        55.9
+      ]
+    },
+    {
+      "id": "assist-model",
+      "type": "external",
+      "label": "AI 辅助模型",
+      "sublabel": "Chat Completions",
+      "pos": [
+        19.5,
+        45.5
+      ],
+      "size": [
+        143,
+        55.9
+      ]
+    },
+    {
+      "id": "platform-files",
+      "type": "database",
+      "label": "web · 文件存储",
+      "sublabel": "上传素材 / 完整成果",
+      "pos": [
+        282.75,
+        422.5
+      ],
+      "size": [
+        143,
+        55.9
+      ]
+    },
+    {
+      "id": "agent-clients",
+      "type": "backend",
+      "label": "Agent 客户端",
+      "sublabel": "进程内 · 三类适配器",
+      "pos": [
+        546,
+        221
+      ],
+      "size": [
+        143,
+        55.9
+      ]
+    },
+    {
+      "id": "text-runtime",
+      "type": "backend",
+      "label": "textAgent · API",
+      "sublabel": "鉴权 / 幂等 / 并发",
+      "pos": [
+        741,
+        45.5
+      ],
+      "size": [
+        143,
+        55.9
+      ]
+    },
+    {
+      "id": "text-model",
+      "type": "external",
+      "label": "文本模型 / 中转站",
+      "sublabel": "Chat Completions",
+      "pos": [
+        1131,
+        45.5
+      ],
+      "size": [
+        143,
+        55.9
+      ]
+    },
+    {
+      "id": "text-store",
+      "type": "database",
+      "label": "textAgent 存储",
+      "sublabel": "MySQL·本地资料·策略缓存",
+      "pos": [
+        1131,
+        136.5
+      ],
+      "size": [
+        143,
+        55.9
+      ]
+    },
+    {
+      "id": "image-runtime",
+      "type": "backend",
+      "label": "imageAgent · API",
+      "sublabel": "TaskService · 异步任务",
+      "pos": [
+        741,
+        221
+      ],
+      "size": [
+        143,
+        55.9
+      ]
+    },
+    {
+      "id": "image-model",
+      "type": "external",
+      "label": "视觉 / 图片模型",
+      "sublabel": "分析规划 · 图像生成",
+      "pos": [
+        1131,
+        221
+      ],
+      "size": [
+        143,
+        55.9
+      ]
+    },
+    {
+      "id": "image-store",
+      "type": "database",
+      "label": "imageAgent 存储",
+      "sublabel": "MySQL / SQLite / 图片文件",
+      "pos": [
+        1131,
+        312
+      ],
+      "size": [
+        143,
+        55.9
+      ]
+    },
+    {
+      "id": "video-runtime",
+      "type": "backend",
+      "label": "videoAgent · API",
+      "sublabel": "方案修订 / 人工确认",
+      "pos": [
+        741,
+        396.5
+      ],
+      "size": [
+        143,
+        55.9
+      ]
+    },
+    {
+      "id": "video-model",
+      "type": "external",
+      "label": "分镜 / 视频模型",
+      "sublabel": "Chat · Seedance / 万相",
+      "pos": [
+        1131,
+        396.5
+      ],
+      "size": [
+        143,
+        55.9
+      ]
+    },
+    {
+      "id": "video-store",
+      "type": "database",
+      "label": "videoAgent 存储",
+      "sublabel": "MySQL / 媒体目录",
+      "pos": [
+        1131,
+        520
+      ],
+      "size": [
+        143,
+        55.9
+      ]
+    },
+    {
+      "id": "text-core",
+      "type": "backend",
+      "label": "文案 LangGraph",
+      "sublabel": "策划 → 成稿 → 修复",
+      "pos": [
+        936,
+        45.5
+      ],
+      "size": [
+        143,
+        55.9
+      ]
+    },
+    {
+      "id": "image-core",
+      "type": "backend",
+      "label": "进程内图片 Worker",
+      "sublabel": "LangGraph · 分析 / 生图",
+      "pos": [
+        936,
+        221
+      ],
+      "size": [
+        143,
+        55.9
+      ]
+    },
+    {
+      "id": "video-core",
+      "type": "backend",
+      "label": "单 Worker / 视频流水线",
+      "sublabel": "规划 → 确认 → 逐镜头",
+      "pos": [
+        936,
+        396.5
+      ],
+      "size": [
+        143,
+        55.9
+      ]
+    },
+    {
+      "id": "video-export",
+      "type": "backend",
+      "label": "FFmpeg 导出",
+      "sublabel": "裁切 → 拼接 → 校验",
+      "pos": [
+        936,
+        520
+      ],
+      "size": [
+        143,
+        55.9
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "user-request",
+      "from": "user-web",
+      "to": "platform-api",
+      "label": "HTTP/SSE",
+      "variant": "emphasis",
+      "labelDy": 10
+    },
+    {
+      "id": "api-db",
+      "from": "platform-api",
+      "to": "platform-db",
+      "label": "事务读写",
+      "variant": "emphasis",
+      "fromSide": "top",
+      "toSide": "left",
+      "via": [
+        [
+          266.5,
+          73.45
+        ]
+      ],
+      "labelAt": [
+        266.5,
+        156
+      ]
+    },
+    {
+      "id": "worker-db",
+      "from": "platform-worker",
+      "to": "platform-db",
+      "label": "领取 / 结算",
+      "variant": "emphasis",
+      "fromSide": "left",
+      "toSide": "bottom",
+      "via": [
+        [
+          354.25,
+          248.95000000000002
+        ]
+      ],
+      "labelAt": [
+        354.25,
+        162.5
+      ]
+    },
+    {
+      "id": "worker-queue",
+      "from": "platform-worker",
+      "to": "platform-redis",
+      "label": "投递 / 消费",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "left"
+    },
+    {
+      "id": "api-assist",
+      "from": "platform-api",
+      "to": "assist-model",
+      "label": "HTTP / 指令辅助",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "api-files",
+      "from": "platform-api",
+      "to": "platform-files",
+      "label": "素材上传 / 鉴权下载",
+      "fromSide": "bottom",
+      "toSide": "left",
+      "labelAt": [
+        209,
+        357.5
+      ],
+      "via": [
+        [
+          266.5,
+          450.45
+        ]
+      ]
+    },
+    {
+      "id": "worker-files",
+      "from": "platform-worker",
+      "to": "platform-files",
+      "label": "读取素材 / 保存完整成果",
+      "fromSide": "bottom",
+      "toSide": "right",
+      "labelAt": [
+        448.5,
+        357.5
+      ],
+      "via": [
+        [
+          442,
+          450.45
+        ]
+      ]
+    },
+    {
+      "id": "api-agent-admin",
+      "from": "platform-api",
+      "to": "agent-clients",
+      "label": "模型配置 / 视频方案操作",
+      "fromSide": "bottom",
+      "toSide": "bottom",
+      "variant": "dashed",
+      "via": [
+        [
+          266.5,
+          585
+        ],
+        [
+          617.5,
+          585
+        ]
+      ],
+      "labelAt": [
+        500.5,
+        585
+      ]
+    },
+    {
+      "id": "worker-agent-execution",
+      "from": "platform-worker",
+      "to": "agent-clients",
+      "label": "提交 / 查询 / 下载",
+      "variant": "emphasis",
+      "labelAt": [
+        530,
+        300
+      ]
+    },
+    {
+      "id": "text-http",
+      "from": "agent-clients",
+      "to": "text-runtime",
+      "label": "HTTP / Bearer",
+      "fromSide": "right",
+      "toSide": "left",
+      "variant": "emphasis"
+    },
+    {
+      "id": "image-http",
+      "from": "agent-clients",
+      "to": "image-runtime",
+      "label": "HTTP",
+      "variant": "emphasis",
+      "labelDy": 13
+    },
+    {
+      "id": "video-http",
+      "from": "agent-clients",
+      "to": "video-runtime",
+      "label": "HTTP / Bearer",
+      "fromSide": "right",
+      "toSide": "left",
+      "variant": "emphasis"
+    },
+    {
+      "id": "text-model-http",
+      "from": "text-core",
+      "to": "text-model",
+      "label": "模型请求",
+      "variant": "emphasis"
+    },
+    {
+      "id": "text-own-state",
+      "from": "text-core",
+      "to": "text-store",
+      "label": "资料 / 缓存",
+      "fromSide": "bottom",
+      "toSide": "left"
+    },
+    {
+      "id": "image-model-http",
+      "from": "image-core",
+      "to": "image-model",
+      "label": "模型请求",
+      "variant": "emphasis"
+    },
+    {
+      "id": "image-own-state",
+      "from": "image-core",
+      "to": "image-store",
+      "label": "检查点 / 文件",
+      "fromSide": "bottom",
+      "toSide": "left"
+    },
+    {
+      "id": "video-model-http",
+      "from": "video-core",
+      "to": "video-model",
+      "label": "模型请求",
+      "variant": "emphasis"
+    },
+    {
+      "id": "video-own-state",
+      "from": "video-export",
+      "to": "video-store",
+      "label": "保存成片",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "text-core-call",
+      "from": "text-runtime",
+      "to": "text-core",
+      "label": "内部调用",
+      "variant": "emphasis"
+    },
+    {
+      "id": "image-core-call",
+      "from": "image-runtime",
+      "to": "image-core",
+      "label": "内部调用",
+      "variant": "emphasis"
+    },
+    {
+      "id": "video-core-call",
+      "from": "video-runtime",
+      "to": "video-core",
+      "label": "入队 / 领取",
+      "variant": "emphasis",
+      "labelDy": -45
+    },
+    {
+      "id": "video-export-call",
+      "from": "video-core",
+      "to": "video-export",
+      "label": "片段导出",
+      "variant": "emphasis",
+      "labelAt": [
+        1007.5,
+        495
+      ]
+    },
+    {
+      "id": "text-api-store",
+      "from": "text-runtime",
+      "to": "text-store",
+      "label": "配置 / 记录",
+      "fromSide": "bottom",
+      "toSide": "bottom",
+      "via": [
+        [
+          812.5,
+          211.25
+        ],
+        [
+          1202.5,
+          211.25
+        ]
+      ],
+      "labelAt": [
+        1007.5,
+        211.25
+      ]
+    },
+    {
+      "id": "image-api-store",
+      "from": "image-runtime",
+      "to": "image-store",
+      "label": "配置 / 任务",
+      "fromSide": "bottom",
+      "toSide": "bottom",
+      "via": [
+        [
+          812.5,
+          386.75
+        ],
+        [
+          1202.5,
+          386.75
+        ]
+      ],
+      "labelAt": [
+        1007.5,
+        386.75
+      ]
+    },
+    {
+      "id": "video-worker-store",
+      "from": "video-core",
+      "to": "video-store",
+      "label": "SQL / 租约",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "via": [
+        [
+          1007.5,
+          468
+        ],
+        [
+          1202.5,
+          468
+        ]
+      ],
+      "labelAt": [
+        1137.5,
+        468
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "同一业务闭环",
+      "items": [
+        "用户提交 → 平台受理 / 队列唤醒 → Agent 执行 → Worker 收回成果。",
+        "Worker 完整落盘后事务发布作品与结算；API 从持久事件提供 SSE。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "HTTP 边包含请求与响应",
+      "items": [
+        "HTTP 均带 Bearer；文案返回正文，图片轮询下载，视频确认后生成。",
+        "配置和视频方案命令来自平台 API；任务执行与原成果下载由 Worker 负责。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "数据与能力边界",
+      "items": [
+        "各项目逻辑存储独立；模型 Key 归 Agent，AI 辅助 Key 独立归平台。",
+        "商品长图已接 HTTP；通用图文长图未接入。当前视频无独立视觉质检阶段。"
+      ]
+    }
+  ]
+}

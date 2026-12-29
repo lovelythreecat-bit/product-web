@@ -73,6 +73,7 @@ it('opens a separate paginated ledger dialog and replaces its page',async()=>{
  expect(wrapper.find('.user-ledger-table').exists()).toBe(true);expect(wrapper.text()).toContain('管理员扣减')
  calls.userLedger.mockResolvedValueOnce({items:[],next_cursor: null, total: 21, page_size: 20})
  const dialog=wrapper.get('[aria-label="积分流水 · merchant"]')
+ expect(dialog.findAll('tbody td').map(node=>node.text())).toEqual(expect.arrayContaining(['47','7']))
  await dialog.findAll('button').find(node=>node.classes().includes('btn-next'))!.trigger('click');await flushPromises()
  expect(calls.userLedger).toHaveBeenLastCalledWith('u1',undefined,2);expect(wrapper.text()).not.toContain('更正发放');wrapper.unmount()
 })
@@ -137,7 +138,7 @@ it('retains actor-specific financial intent through the real 401, logout and acc
  vi.stubGlobal('fetch',fetcher)
  const signIn=async(userId:string)=>{
   fetcher.mockResolvedValueOnce(new Response(JSON.stringify({profile:{user_id:userId,role:'admin'},replayed:false}),{status:200,headers:{'Content-Type':'application/json'}}))
-  expect(await auth.session.authenticate({account:'administrator',password:'test-password'})).toBe(true)
+  expect(await auth.session.authenticate({account:'administrator',password:'test-password',captcha_id:'fixture',captcha_code:'T3ST4'})).toBe(true)
  }
  try{
   await signIn('actor-a')

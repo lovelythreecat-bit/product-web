@@ -56,7 +56,7 @@ it('shows an empty history instead of listing the current copy', async () => {
     await entry.trigger('click'); await flushPromises()
     const history = view.get('[role="dialog"][aria-label="商品标题历史版本"]')
     expect(history.findAll('[data-task-id]')).toHaveLength(0)
-    expect(history.text()).toContain('暂无历史版本')
+    expect(history.text()).toContain('暂无数据')
   } finally { view.unmount() }
 })
 

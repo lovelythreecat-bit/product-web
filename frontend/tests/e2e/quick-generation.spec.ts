@@ -31,20 +31,20 @@ async function expectResultColumns(items: Locator, mobile: boolean, layout: 'cop
 
 test('recent quick tasks restore successful copies, keep originals collapsed and use equal-width copy cards', async ({ page }, info) => {
   const types = ['宣传文案', '商品标题', '短视频脚本']
-  const input = { product_version: 'p1', product: { name: 'TEST_ONLY-部分成功商品', product_type: 'home' }, parameters: {}, material_versions: [], instruction: '' }
+  const input = { product_version: 'p1', product: { name: '双层陶瓷杯', product_type: 'home' }, parameters: {}, material_versions: [], instruction: '' }
   const quote = { credits: 10, agent_version: 'v1', spec_id: 'copy', spec_version: 'v1', price_version: 'v1', input_digest: 'TEST_ONLY', policy_versions: {} }
   const copies: any = { run_id: 'TEST_ONLY-copies', conversation_id: 'TEST_ONLY-conversation', title: input.product.name, step: 2, version: 1,
     state: { step: 2, draft: { product_version: 'p1', material_versions: [], copy_parameters: {}, copy_types: types, copy_instruction: '', copy_text: '', copy_texts: { 商品标题: '人工保留标题' }, image_platform: '', image_outputs: [], image_instruction: '', video_first_frame_file_id: '', video_instruction: '' }, confirmed_copy: null, confirmed_images: null, current: { copy: 'copies', image: null, video: null }, pending_batch: null,
       batches: [{ id: 'copies', kind: 'copy', submitted: true, items: types.map((label, i) => ({ label, task_id: 'copy-' + i, request: { input: { ...input, parameters: { copy_type: label } }, confirmed_quote: quote } })) }] },
     tasks: Object.fromEntries(types.map((_, i) => ['copy-' + i, { agent_id: 'copy', conversation_id: 'TEST_ONLY-conversation', input, policy_versions: {}, task: { task_id: 'copy-' + i, state: i === 2 ? 'FAILED' : 'SUCCEEDED', state_version: 1, settlement_state: i === 2 ? 'FROZEN' : 'CONSUMED', work_ids: i === 2 ? [] : ['work-' + i], quote } }])) }
-  const empty = { ...copies, run_id: 'TEST_ONLY-new', title: 'TEST_ONLY-空白任务', step: 1, state: { ...copies.state, step: 1, current: { copy: null, image: null, video: null }, batches: [] }, tasks: {} }
+  const empty = { ...copies, run_id: 'TEST_ONLY-new', title: '新建创作', step: 1, state: { ...copies.state, step: 1, current: { copy: null, image: null, video: null }, batches: [] }, tasks: {} }
   const mutations: string[] = [], errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await page.route('**/api/v1/**', async route => {
     const request = route.request(), path = new URL(request.url()).pathname
     if (request.method() !== 'GET') mutations.push(path)
     const respond = (json: unknown) => route.fulfill({ json })
-    if (path === '/api/v1/me') return respond({ user_id: 'TEST_ONLY-owner', username: '部分成功验证', role: 'user', status: 'active' })
+    if (path === '/api/v1/me') return respond({ user_id: 'TEST_ONLY-owner', username: '夏风家居', role: 'user', status: 'active' })
     if (path === '/api/v1/account') return respond({ available: 100, frozen: 10, consumed: 20 })
     if (path === '/api/v1/agents') return respond([])
     if (path === '/api/v1/products/versions/p1') return respond({ version: 'p1', product: input.product })
@@ -88,12 +88,12 @@ test('workspace defaults to quick creation and switches matching history without
   const mutations: string[] = [], errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   const draft = { product_version: null, material_versions: [], copy_parameters: {}, copy_types: [], copy_instruction: '', copy_text: '', copy_texts: {}, image_platform: '', image_outputs: [], image_instruction: '', video_first_frame_file_id: '', video_instruction: '' }
-  const run = (runId: string) => ({ run_id: runId, conversation_id: 'TEST_ONLY-conversation', title: 'TEST_ONLY-入口导航', version: 1, step: 1, state: { step: 1, draft, confirmed_copy: null, confirmed_images: null, current: { copy: null, image: null, video: null }, pending_batch: null, batches: [] }, tasks: {} })
+  const run = (runId: string) => ({ run_id: runId, conversation_id: 'TEST_ONLY-conversation', title: '陶瓷杯文案', version: 1, step: 1, state: { step: 1, draft, confirmed_copy: null, confirmed_images: null, current: { copy: null, image: null, video: null }, pending_batch: null, batches: [] }, tasks: {} })
   await page.route('**/api/v1/**', async route => {
     const req = route.request(), path = new URL(req.url()).pathname
     const respond = (json: unknown) => route.fulfill({ json })
     if (req.method() !== 'GET') mutations.push(req.method() + ' ' + path)
-    if (path === '/api/v1/me') return respond({ user_id: 'TEST_ONLY-owner', username: '入口验证', role: 'user', status: 'active' })
+    if (path === '/api/v1/me') return respond({ user_id: 'TEST_ONLY-owner', username: '夏风家居', role: 'user', status: 'active' })
     if (path === '/api/v1/account') return respond({ available: 100, frozen: 0, consumed: 0 })
     if (path === '/api/v1/agents') return respond([])
     if (path === '/api/v1/quick-generation') {
@@ -148,7 +148,7 @@ test('quick generation keeps explicit confirmations, five images, plan review an
     const req = route.request(), path = new URL(req.url()).pathname, body = req.method() === 'GET' ? null : req.postDataJSON()
     const respond = (json: unknown) => route.fulfill({ json })
     if (/\/(prepare|submit|advance)$/.test(path)) stageMutations.push(path)
-    if (path === '/api/v1/me') return respond({ user_id: 'TEST_ONLY-owner', username: '流程验证', role: 'user', status: 'active' })
+    if (path === '/api/v1/me') return respond({ user_id: 'TEST_ONLY-owner', username: '夏风家居', role: 'user', status: 'active' })
     if (path === '/api/v1/account') return respond({ available: 920, frozen: 0, consumed: 0 })
     if (path === '/api/v1/agents') return respond(agents)
     if (path === '/api/v1/assist/prompts') { assists.push(body); return respond({ original: body.original, proposed: 'AI 完善：' + body.original, missing_facts: [], policy_version: 'v1', agent_version: 'v1', spec_version: 'v1' }) }

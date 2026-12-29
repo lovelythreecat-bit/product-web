@@ -44,7 +44,12 @@ it('tasks search keeps keyword and actual agent id without a summary panel',asyn
 it('opens compatible task diagnostics that omit optional works and timeline without inventing records',async()=>{
  const diagnostic={id:'task-1',user_id:'u1',state:'RUNNING',settlement_state:'FROZEN',state_version:1,agent_id:'a1',agent_version:'v1',elapsed_seconds:3,diagnostic_code:null,investigation_status:null,investigation_owner:null,investigation_deadline:null,created_at:'2026-10-13T00:00:00Z'}
  api.listTasks.mockResolvedValue({items:[diagnostic],next_cursor:null,page:1,page_size:20,total:1});api.diagnostics.mockResolvedValue(diagnostic)
- const wrapper=mount(TasksView,{global});await flushPromises();await wrapper.findAll('button').find(b=>b.text()==='查看诊断')!.trigger('click');await flushPromises();expect(wrapper.text()).toContain('关联成果未提供');expect(wrapper.text()).toContain('尚未提供状态记录');wrapper.unmount()
+ const wrapper=mount(TasksView,{global});await flushPromises()
+ await wrapper.findAll('button').find(b=>b.text()==='查看诊断')!.trigger('click');await flushPromises()
+ expect(wrapper.get('.detail-list dd:last-child').text()).toBe('暂无数据')
+ expect(wrapper.get('.admin-records + p').text()).toBe('暂无数据')
+ expect(wrapper.find('.admin-records li').exists()).toBe(false)
+ wrapper.unmount()
 })
 
 it('keeps diagnosis read-only with no footer actions or investigation forms',async()=>{
@@ -53,7 +58,7 @@ it('keeps diagnosis read-only with no footer actions or investigation forms',asy
  const wrapper=mount(TasksView,{global});await flushPromises()
  await wrapper.findAll('button').find(b=>b.text()==='查看诊断')!.trigger('click');await flushPromises()
  expect(wrapper.text()).toContain('任务时间线')
- expect(wrapper.text()).not.toMatch(/刷新诊断|登记核查|调整负责人|处置原任务/)
+ for(const button of wrapper.findAll('button')) expect(button.text()).not.toMatch(/刷新诊断|登记核查|调整负责人|处置原任务/)
  expect(wrapper.find('#task-action').exists()).toBe(false)
  expect(api.investigation).not.toHaveBeenCalled()
  wrapper.unmount()

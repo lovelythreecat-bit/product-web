@@ -28,7 +28,7 @@ class VideoOptionsView(DTO):
 
 def read_video_options(session, settings):
     connection = read_media_connection(session, settings, "video")
-    payload = MediaClient(connection.base_url, connection.service_key, timeout=10).json(
+    _, payload = MediaClient(connection.base_url, connection.service_key, timeout=10).json(
         "GET", "/api/v1/capabilities"
     )
     try:

@@ -12,4 +12,4 @@
 | [feima-home-v4.zip](packages/feima-home-v4.zip) | V4 首轮复刻快照，已被后续修订替代 | `15c2d04991fc2701ab5c5d6844c893c49c5e7e8cc9f82a447decc01d04972c80` |
 | [feima-home-v4-wide.zip](packages/feima-home-v4-wide.zip) | 宽屏阶段快照，已被后续动效及跳转修订替代 | `d20df1c869f99f9afe69dfb43a59e8dc3132606220fa9757c8a56a9f4e9efdab` |
 | [feima-home-v4-motion.zip](packages/feima-home-v4-motion.zip) | 动效阶段快照，已被业务跳转修订替代 | `daf2b8c5acdedf53b24083f1c22c783c1c887f26d10502c55b60548783409563` |
-| [feima-home-v4-linked.zip](packages/feima-home-v4-linked.zip) | 业务跳转阶段交付快照；不是持续维护入口 | `83dd3c557109b639efcea81b67f60ffdfe6db20dc60892e9011a29ed95257bf0` |
+| `feima-home-v4-linked.zip`（含旧业务地址，仅本地留存） | 业务跳转阶段交付快照；不是持续维护入口 | `83dd3c557109b639efcea81b67f60ffdfe6db20dc60892e9011a29ed95257bf0` |

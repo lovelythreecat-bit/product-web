@@ -29,7 +29,7 @@ watch(() => [props.protocol, props.modelValue.first_frame_file_id, props.materia
   </section>
   <template v-else-if="protocol === 'video-agent-v1'">
     <GenerationSettings v-if="videoOptions" :options="videoOptions" :model-value="modelValue" :disabled="disabled" @update:model-value="emit('update:modelValue', $event)" />
-    <fieldset class="first-frame-choice"><legend>视频首帧 <small>必选</small></legend><p>从已上传商品图片中选择本次视频的首帧。</p><p v-if="!materials.length">上传商品图片后即可选择。</p><ElRadio :disabled="disabled" v-for="(material, index) in materials" :key="material.file_id" class="frame-option" :name="uid + '-first-frame'" :value="material.file_id" :model-value="modelValue.first_frame_file_id || ''" @change="emit('update:modelValue', { ...modelValue, first_frame_file_id: material.file_id })"><img :src="fileContentUrl(material.file_id)" :alt="'商品参考图 ' + (index + 1)" /><span>商品参考图 {{ index + 1 }}</span></ElRadio></fieldset>
+    <fieldset class="first-frame-choice"><legend>视频首帧 <small>必选</small></legend><p v-if="!materials.length">暂无数据</p><ElRadio :disabled="disabled" v-for="(material, index) in materials" :key="material.file_id" class="frame-option" :name="uid + '-first-frame'" :value="material.file_id" :model-value="modelValue.first_frame_file_id || ''" @change="emit('update:modelValue', { ...modelValue, first_frame_file_id: material.file_id })"><img :src="fileContentUrl(material.file_id)" :alt="'商品参考图 ' + (index + 1)" /><span>商品参考图 {{ index + 1 }}</span></ElRadio></fieldset>
   </template>
 </template>
 <style scoped>

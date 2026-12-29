@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 const api = vi.hoisted(() => ({
   listTasks: vi.fn(), listAgents: vi.fn(), listUsers: vi.fn(), tasksSummary: vi.fn(), listInvestigations: vi.fn(),
-  listAdminLedger: vi.fn(), ledgerSummary: vi.fn(), usersSummary: vi.fn(), listAudit: vi.fn(), auditSummary: vi.fn(),
+  getAlipayControl: vi.fn(), listAdminLedger: vi.fn(), ledgerSummary: vi.fn(), usersSummary: vi.fn(), listAudit: vi.fn(), auditSummary: vi.fn(),
 }))
 vi.mock('../../src/api/admin', () => api)
 vi.mock('vue-router', () => ({ useRoute: () => ({ query: {} }) }))
@@ -19,6 +19,7 @@ const cases = [
 function button(wrapper: VueWrapper, name: string) { return wrapper.findAll('button').find(item => (name === '上一页' ? item.classes().includes('btn-prev') : name === '下一页' ? item.classes().includes('btn-next') : item.text() === name))! }
 beforeEach(() => {
   vi.resetAllMocks()
+  api.getAlipayControl.mockResolvedValue({ environment: 'production', enabled: false, version: 1 })
   api.listUsers.mockResolvedValue({ items: [], next_cursor: null, total: 21, page_size: 20 })
   api.listAgents.mockResolvedValue([])
   api.tasksSummary.mockResolvedValue({ total: 900 })
@@ -44,6 +45,22 @@ it.each(cases)('$name keeps just the query and list without aggregate or unrelat
     expect(wrapper.text()).not.toMatch(/hidden-ledger-id|hidden-task-id|仅详情保留的原因/)
   }
   if (item.name === 'audit') expect(wrapper.text()).not.toContain('hidden-object-id')
+  wrapper.unmount()
+})
+it.each(cases)('$name displays the standard empty state for an empty response', async item => {
+  item.request.mockResolvedValueOnce({ items: [], total: 0, page: 1, page_size: 20, next_cursor: null })
+  const wrapper = mount(item.component)
+  await flushPromises()
+  expect(wrapper.get('.admin-list-table .el-table__empty-text').text()).toBe('暂无数据')
+  wrapper.unmount()
+})
+it('separates agent and duration into individual columns', async () => {
+  const wrapper = mount(TasksView)
+  await flushPromises()
+  const header = wrapper.findAll('th').map(node => node.text())
+  const cells = wrapper.findAll('tbody td').map(node => node.text())
+  expect(cells[header.indexOf('Agent')]).toBe('a1')
+  expect(cells[header.indexOf('耗时')]).toBe('1 秒')
   wrapper.unmount()
 })
 it.each(cases)('$name replaces rows when paging and keeps applied filters until a new query succeeds', async item => {

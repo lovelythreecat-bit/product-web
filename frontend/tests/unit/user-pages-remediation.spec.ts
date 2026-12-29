@@ -1,10 +1,15 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent } from 'vue'
+import { ApiError } from '../../src/api/client'
+import { getCaptcha } from '../../src/api/auth'
+vi.mock('../../src/api/auth', () => ({
+  getCaptcha: vi.fn(async () => ({ challenge_id: crypto.randomUUID(), image: 'data:image/png;base64,AAAA', expires_in: 180 })),
+}))
 const mocks = vi.hoisted(() => ({ authenticate:vi.fn(), replace:vi.fn(), push:vi.fn(), listWorks:vi.fn(), getWork:vi.fn(), deleteWork:vi.fn(), listLedger:vi.fn(), refreshAccount:vi.fn(), saveProfile:vi.fn(), getTask:vi.fn(), setSourceDraft:vi.fn(), uploadFile:vi.fn() }))
 const identity = vi.hoisted(() => ({ profile:{value:{user_id:'owner',account:'merchant',nickname:'原昵称',bio:'原简介',role:'user',shop_name:'原店铺',category:'家居',email:null as string|null,phone:null as string|null,avatar:null,status:'active',created_at:'2026-10-09T00:00:00Z',last_login_at:null}},account:{value:{available:90,frozen:10,consumed:20,credited_total:120}},epoch:{value:1},busy:{value:false},error:{value:''} }))
 vi.mock('vue-router',()=>({useRouter:()=>({replace:mocks.replace,push:mocks.push})}))
-vi.mock('../../src/features/auth/session',()=>({session:{...identity,authenticate:mocks.authenticate,refreshAccount:mocks.refreshAccount,saveProfile:mocks.saveProfile}}))
+vi.mock('../../src/features/auth/session',async()=>({session:{...identity,epoch:(await import('vue')).ref(identity.epoch.value),authenticate:mocks.authenticate,refreshAccount:mocks.refreshAccount,saveProfile:mocks.saveProfile}}))
 vi.mock('../../src/api/works',()=>({listWorks:mocks.listWorks,getWork:mocks.getWork,deleteWork:mocks.deleteWork}))
 vi.mock('../../src/api/account',()=>({listLedger:mocks.listLedger}))
 vi.mock('../../src/api/tasks',()=>({getTask:mocks.getTask}))
@@ -21,8 +26,39 @@ it('confirmation mismatch blocks registration and matching retry reuses the regi
  const wrapper=mount(AuthForm,{props:{register:true},global})
  await wrapper.get('#auth-account').setValue('merchant');await wrapper.get('#auth-password').setValue('password-long');await wrapper.get('#auth-confirmation').setValue('different-password');await wrapper.get('form').trigger('submit')
  expect(mocks.authenticate).not.toHaveBeenCalled();expect(wrapper.text()).toContain('两次密码不一致')
- mocks.authenticate.mockRejectedValueOnce(Error('network'));await wrapper.get('#auth-confirmation').setValue('password-long');await wrapper.get('form').trigger('submit');await flushPromises();await wrapper.get('form').trigger('submit');await flushPromises()
- expect(mocks.authenticate.mock.calls[0][0]).toEqual(mocks.authenticate.mock.calls[1][0]);expect(mocks.authenticate.mock.calls[0][0]).not.toHaveProperty('confirmation');wrapper.unmount()
+ mocks.authenticate.mockRejectedValueOnce(Error('network'))
+ await wrapper.get('#auth-confirmation').setValue('password-long')
+ for (const answer of ['A6E9J','7KDHM']) {
+   await wrapper.get('#auth-captcha').setValue(answer)
+   await wrapper.get('form').trigger('submit')
+   await flushPromises()
+ }
+ const [first,second] = mocks.authenticate.mock.calls.map(([payload]) => payload)
+ expect(first.request_key).toBeTruthy()
+ expect(first.request_key).toBe(second.request_key)
+ expect(first.captcha_id).not.toBe(second.captcha_id)
+ expect(second.captcha_code).toBe('7KDHM')
+ expect(first).not.toHaveProperty('confirmation');wrapper.unmount()
+})
+it('requires a captcha, refreshes after a rejected answer and preserves the login form',async()=>{
+ const wrapper=mount(AuthForm,{global})
+ await flushPromises()
+ await wrapper.get('#auth-account').setValue('merchant')
+ await wrapper.get('#auth-password').setValue('password-long')
+ await wrapper.get('form').trigger('submit')
+ expect(mocks.authenticate).not.toHaveBeenCalled()
+ await wrapper.get('.captcha-picture').trigger('click')
+ await flushPromises()
+ expect(getCaptcha).toHaveBeenCalledTimes(2)
+ mocks.authenticate.mockRejectedValueOnce(new ApiError('验证码错误或已过期，请重新输入。',422))
+ await wrapper.get('#auth-captcha').setValue('av3h7')
+ await wrapper.get('form').trigger('submit')
+ await flushPromises()
+ expect(getCaptcha).toHaveBeenCalledTimes(3)
+ expect(wrapper.text()).toContain('验证码错误或已过期')
+ expect((wrapper.get('#auth-password').element as HTMLInputElement).value).toBe('password-long')
+ expect((wrapper.get('#auth-captcha').element as HTMLInputElement).value).toBe('')
+ wrapper.unmount()
 })
 it('login has no confirmation field and retains the real password constraint',async()=>{
  const wrapper=mount(AuthForm,{global});expect(wrapper.find('#auth-confirmation').exists()).toBe(false)
@@ -78,8 +114,24 @@ it('work filters preserve API kinds and source details avoid raw JSON; deletion 
  await button('关闭测试弹层').trigger('click');await button('删除作品').trigger('click');await flushPromises();expect(button('确认删除').attributes('disabled')).toBeDefined();await button('确认删除').trigger('click');expect(mocks.deleteWork).not.toHaveBeenCalled();wrapper.unmount()
 })
 
+it('shows only the standard empty message in a filtered gallery and an empty ledger',async()=>{
+ mocks.listWorks.mockResolvedValue({items:[],page:1,total:0})
+ const gallery=mount(WorksView,{global});await flushPromises()
+ expect(gallery.get('.empty-state').text()).toBe('暂无数据')
+ await gallery.get('#works-query').setValue('保温杯')
+ await gallery.get('.works-search').trigger('submit');await flushPromises()
+ expect(gallery.get('.empty-state').text()).toBe('暂无数据')
+ gallery.unmount()
+ const account=mount(AccountView,{global});await flushPromises()
+ expect(account.get('.ledger-table .el-table__empty-text').text()).toBe('暂无数据')
+ account.unmount()
+})
+
 it('ledger source navigation reads the owned task before opening its conversation',async()=>{
  const entry={ledger_id:'ledger-1',kind:'freeze',amount:8,created_at:'2026-10-13T00:00:00Z',task_id:'task-1',reason:'任务冻结',balances_before:{available:10,frozen:0,consumed:0},balances_after:{available:2,frozen:8,consumed:0}}
  mocks.listLedger.mockResolvedValue({items:[entry],next_cursor:null,page:1,page_size:20,total:1});mocks.getTask.mockResolvedValue({conversation_id:'conversation-1',input:{instruction:'原始指令'},task:{task_id:'task-1',state:'RUNNING',settlement_state:'FROZEN',quote:{credits:8}}})
- const wrapper=mount(AccountView,{global});await flushPromises();await wrapper.get('[aria-label="查看流水 ledger-1"]').trigger('click');await wrapper.findAll('button').find(b=>b.text()==='查看来源会话')!.trigger('click');await flushPromises();expect(mocks.getTask).toHaveBeenCalledWith('task-1');expect(mocks.push).toHaveBeenCalledWith('/workspace/conversation-1');wrapper.unmount()
+ const wrapper=mount(AccountView,{global});await flushPromises();
+ expect(wrapper.findAll('.ledger-table th .cell').map(cell=>cell.text())).toEqual(['类型','时间','数量','关联任务','操作'])
+ expect(wrapper.get('[data-ledger-id="ledger-1"]').text()).toBe('任务冻结')
+ await wrapper.get('[aria-label="查看流水 ledger-1"]').trigger('click');await wrapper.findAll('button').find(b=>b.text()==='查看来源会话')!.trigger('click');await flushPromises();expect(mocks.getTask).toHaveBeenCalledWith('task-1');expect(mocks.push).toHaveBeenCalledWith('/workspace/conversation-1');wrapper.unmount()
 })

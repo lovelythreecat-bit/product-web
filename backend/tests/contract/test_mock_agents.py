@@ -1,7 +1,6 @@
 """Exercise the real TEST_ONLY HTTP simulator, never a patched transport."""
 
 import json
-import os
 import shutil
 import socket
 import subprocess
@@ -28,10 +27,10 @@ class Plain404Handler(Handler):
 
 
 @pytest.fixture
-def server(monkeypatch, request):
-    monkeypatch.setenv("APP_MODE", "mock")
-    monkeypatch.setenv("APP_TEST_ONLY", "true")
-    httpd = ThreadingHTTPServer(("127.0.0.1", 0), getattr(request, "param", Handler))
+def server(request):
+    handler = getattr(request, "param", Handler)
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler or Handler)
+    httpd.test_only = handler is not None
     thread = Thread(target=lambda: httpd.serve_forever(poll_interval=0.01), daemon=True)
     thread.start()
     try:
@@ -187,8 +186,8 @@ def test_bad_requests_are_bounded_json_errors_and_leave_no_intents(server):
     assert counts["generation_intents"] == 0
 
 
-def test_gate_hides_protocol_even_when_handler_is_embedded(server, monkeypatch):
-    monkeypatch.setenv("APP_MODE", "production")
+@pytest.mark.parametrize("server", [None], indirect=True)
+def test_gate_hides_protocol_even_when_handler_is_embedded(server):
     for path in ("/health/live", "/__test__/agents/copy/calls/a", "/v1/copy/submissions/a"):
         status, body = call(server, "GET", path)
         assert (status, body["error"]) == (404, "NOT_FOUND")
@@ -329,20 +328,20 @@ def test_standalone_server_refuses_non_test_configuration(tmp_path, mode, test_o
     script = tmp_path / "server.py"
     shutil.copyfile(Path(__file__).resolve().parents[2] / "app/agents/mock_server.py", script)
     result = subprocess.run(
-        [sys.executable, "-I", "-B", str(script)], cwd=tmp_path, capture_output=True,
-        timeout=5, env={**os.environ, "APP_MODE": mode, "APP_TEST_ONLY": test_only},
+        [sys.executable, "-I", "-B", str(script), "--mode", mode,
+         *(["--test-only"] if test_only == "true" else [])],
+        cwd=tmp_path, capture_output=True, timeout=5,
     )
     assert result.returncode != 0
-    assert b"requires APP_MODE=mock and APP_TEST_ONLY=true" in result.stderr
+    assert b"requires --mode mock --test-only" in result.stderr
 
 
 def test_single_file_process_http_lifecycle_and_fault_control(tmp_path):
     script = tmp_path / "server.py"
     shutil.copyfile(Path(__file__).resolve().parents[2] / "app/agents/mock_server.py", script)
     process = subprocess.Popen(
-        [sys.executable, "-I", "-B", str(script)], cwd=tmp_path,
-        env={**os.environ, "APP_MODE": "mock", "APP_TEST_ONLY": "true",
-             "MOCK_HOST": "127.0.0.1", "MOCK_PORT": "0"},
+        [sys.executable, "-I", "-B", str(script), "--mode", "mock", "--test-only", "--port", "0"],
+        cwd=tmp_path,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE,
     )
     lines = Queue()
@@ -430,10 +429,8 @@ def test_complete_media_has_valid_format_and_original_content_metadata(server, a
 
 
 @pytest.fixture
-def closing_server(monkeypatch):
+def closing_server():
     """Control actual request segmentation; observe real server reads and close."""
-    monkeypatch.setenv("APP_MODE", "mock")
-    monkeypatch.setenv("APP_TEST_ONLY", "true")
     written, resume, closed = Event(), Event(), Event()
     discarded = []
 
@@ -465,6 +462,7 @@ def closing_server(monkeypatch):
             closed.set()
 
     httpd = ObservedServer(("127.0.0.1", 0), SegmentedHandler)
+    httpd.test_only = True
     thread = Thread(target=lambda: httpd.serve_forever(poll_interval=0.01), daemon=True)
     thread.start()
     try:

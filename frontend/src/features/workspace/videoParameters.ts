@@ -1,4 +1,5 @@
 export interface VideoOptions {
+  prices?: Record<number, number>
   duration_tiers: number[]
   default_duration: number
   aspect_ratios: string[]

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { getVideoOptions } from '../../api/catalog'
+import type { VideoOptions } from '../workspace/videoParameters'
 import { MAX_PRODUCT_REFERENCES } from '../workspace/materialLimits'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
@@ -80,6 +82,24 @@ async function confirmRequirements(types: string[], parameters: Record<string, s
     await submit(); if (!chargeOpen.value && !error.value) copyRequirementsOpen.value = false
   }
 }
+const videoOptions = ref<VideoOptions | null>(null)
+const videoError = ref('')
+let videoRevision = 0
+async function loadDurations() {
+  const revision = ++videoRevision
+  videoError.value = ''
+  videoOptions.value = null
+  try {
+    const options = await getVideoOptions()
+    if (revision === videoRevision) videoOptions.value = options
+  } catch {
+    if (revision === videoRevision) videoError.value = '视频时长和价格暂时无法读取。'
+  }
+}
+watch(() => step.value === 4 && !current.value.length && !readOnly.value, show => {
+  if (show) void loadDurations()
+  else videoRevision++
+}, { immediate: true })
 const estimateTotal = computed(() => estimated.value)
 function selectOutput(value: typeof outputs[number]['value'], checked: unknown) { draft.value.image_outputs = checked ? [...draft.value.image_outputs.filter(v => v !== value), value] : draft.value.image_outputs.filter(v => v !== value) }
 function regenerationHint(used = 0) { return used < 3 ? '免费重新生成剩余 ' + (3 - used) + ' 次' : '免费次数已用完，再次生成将计费' }
@@ -166,7 +186,17 @@ function regenerateItem(target: 'copy' | 'image', index: number) {
 
           </template>
           <template v-else-if="step === 4">
-            <fieldset v-if="!current.length" :disabled="blocked" class="quick-video-settings"><fieldset class="first-frame-choice"><legend>视频首帧 <small>必选</small></legend><p class="field-hint">从商品参考图或本次已确认的生成图片中选择。</p><p v-if="framesLoading" role="status">正在读取生成图片…</p><p v-if="framesError" class="field-error" role="alert">{{ framesError }} <UiButton type="button" class="button text-button" @click="readFrames">重新读取图片</UiButton></p><p v-if="!frameCandidates.length && !framesLoading" class="field-hint">上传商品图片或确认本次图片成果后即可选择。</p><ElRadio v-for="frame in frameCandidates" :key="frame.file_id" v-model="draft.video_first_frame_file_id" class="frame-option" name="quick-first-frame" :value="frame.file_id" :disabled="blocked"><img :src="fileContentUrl(frame.file_id)" :alt="frame.label"/><span>{{ frame.label }}</span></ElRadio></fieldset></fieldset>
+            <fieldset v-if="!current.length" :disabled="blocked" class="quick-video-settings">
+              <div v-if="videoOptions" class="form-stack">
+                <label for="quick-video-duration">视频时长</label>
+                <UiSelect id="quick-video-duration" v-model="draft.video_duration_seconds" aria-label="视频时长" :disabled="blocked">
+                  <option v-if="!videoOptions.duration_tiers.includes(draft.video_duration_seconds)" :value="draft.video_duration_seconds" disabled>请重新选择时长</option>
+                  <option v-for="seconds in videoOptions.duration_tiers" :key="seconds" :value="seconds">{{ seconds }} 秒 · {{ videoOptions.prices?.[seconds] }} 积分</option>
+                </UiSelect>
+              </div>
+              <p v-else-if="videoError" role="alert" class="field-error">{{ videoError }} <UiButton type="button" class="button" @click="loadDurations">重试</UiButton></p>
+              <p v-else role="status">正在读取视频时长和价格…</p>
+              <fieldset class="first-frame-choice"><legend>视频首帧 <small>必选</small></legend><p v-if="frameCandidates.length" class="field-hint">从商品参考图或本次已确认的生成图片中选择。</p><p v-if="framesLoading" role="status">正在读取生成图片…</p><p v-if="framesError" class="field-error" role="alert">{{ framesError }} <UiButton type="button" class="button text-button" @click="readFrames">重新读取图片</UiButton></p><p v-if="!frameCandidates.length && !framesLoading && !framesError" class="field-hint">暂无数据</p><ElRadio v-for="frame in frameCandidates" :key="frame.file_id" v-model="draft.video_first_frame_file_id" class="frame-option" name="quick-first-frame" :value="frame.file_id" :disabled="blocked"><img :src="fileContentUrl(frame.file_id)" :alt="frame.label"/><span>{{ frame.label }}</span></ElRadio></fieldset></fieldset>
             <TaskCard :allow-plan-revision="true" quick-generation :read-only="readOnly" :regeneration-disabled="blocked" v-for="item in current" v-show="item.detail" :key="item.detail?.task.task_id || item.task_id || item.label" :detail="item.detail!" :agent="agents.find(a => a.agent_id === item.detail?.agent_id)" @media-changed="refresh()" @regenerate="prepare('video')"/>
             <UiButton v-if="current.length && !locked && !readOnly" type="button" class="button" :disabled="blocked" @click="prepare('video')">重新确认费用生成视频</UiButton>
           </template>
@@ -198,7 +228,7 @@ function regenerateItem(target: 'copy' | 'image', index: number) {
             <UiButton v-else-if="step === 2" class="button primary" type="button" :disabled="blocked || !complete || !copyReady" @click="confirmCopy">确认文案，生成图片</UiButton>
             <UiButton v-else-if="step === 3 && !current.length" class="button primary" type="button" :disabled="blocked" @click="requirementsOpen = true">确认费用并生成图片</UiButton>
             <UiButton v-else-if="step === 3" class="button primary" type="button" :disabled="blocked || !complete" @click="advance('confirm_images')">确认图片，继续视频</UiButton>
-            <UiButton v-else-if="step === 4 && !current.length" class="button primary" type="button" :disabled="blocked" @click="prepare('video')">确认费用，生成视频方案</UiButton>
+            <UiButton v-else-if="step === 4 && !current.length" class="button primary" type="button" :disabled="blocked || !videoOptions?.duration_tiers.includes(draft.video_duration_seconds)" @click="prepare('video')">确认费用，生成视频方案</UiButton>
             <UiButton v-else-if="step === 4" class="button primary" type="button" :disabled="blocked || !complete" @click="advance('finish')">完成并汇总成果</UiButton>
             <RouterLink v-else class="button primary" to="/works">完成并查看作品</RouterLink>
           </div>
@@ -216,6 +246,6 @@ function regenerateItem(target: 'copy' | 'image', index: number) {
       <p class="quick-charge-total" aria-live="polite"><span>使用</span><strong>{{ chargeOpen ? total : estimated === null ? '—' : estimated }} <small>积分</small></strong></p>
       <template #actions><UiButton class="button primary" type="button" :disabled="blocked" @click="confirmImageSelection">{{ busy ? '正在提交…' : uncertain ? '核对原批次' : '确认生成图片' }}</UiButton></template>
     </AppDialog>
-    <AppDialog :open="chargeOpen && !copyRequirementsOpen && !requirementsOpen && !readOnly" @update:open="closeCharge" title="确认生成" purpose="charge"><p class="quick-charge-total"><span>使用</span><strong>{{ total }} <small>积分</small></strong></p><p v-if="error" class="field-error" role="alert">{{ error }}</p><template #actions><UiButton class="button primary" type="button" :disabled="busy || !pendingBatch" @click="submit">{{ busy ? '正在提交…' : uncertain ? '核对原批次' : '确认生成' }}</UiButton></template></AppDialog>
+    <AppDialog :open="chargeOpen && !copyRequirementsOpen && !requirementsOpen && !readOnly" @update:open="closeCharge" title="确认生成" purpose="charge"><p v-if="pendingBatch?.kind === 'video'">{{ pendingBatch.items[0]?.label }}</p><p class="quick-charge-total"><span>使用</span><strong>{{ total }} <small>积分</small></strong></p><p v-if="error" class="field-error" role="alert">{{ error }}</p><template #actions><UiButton class="button primary" type="button" :disabled="busy || !pendingBatch" @click="submit">{{ busy ? '正在提交…' : uncertain ? '核对原批次' : '确认生成' }}</UiButton></template></AppDialog>
   </section>
 </template>

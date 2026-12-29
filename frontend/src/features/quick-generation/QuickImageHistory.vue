@@ -36,7 +36,7 @@ const versions = computed(() => {
     <UiButton type="button" class="button text-button" :aria-label="title" :aria-expanded="open" @click="open = true">历史版本（{{ versions.length }}）</UiButton>
     <AppDrawer v-model:open="open" :title="title" purpose="read">
       <div v-if="open" class="quick-image-versions">
-        <p v-if="!versions.length" class="field-hint">暂无历史版本，重新生成后可在这里查看之前的图片。</p>
+        <p v-if="!versions.length" class="field-hint">暂无数据</p>
         <p v-else class="field-hint">这里只展示{{ item.label }}重新生成之前的版本，可预览和下载。<template v-if="item.request.input.parameters.output_type === 'detail_page'">详情图每版包含完整的 3 张图片。</template></p>
         <section v-for="entry in versions" :key="entry.detail.task.task_id" class="quick-image-version">
           <h3>{{ item.label }} · 第 {{ entry.version }} 版</h3>

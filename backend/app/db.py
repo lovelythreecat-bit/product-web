@@ -6,8 +6,10 @@ from pathlib import Path
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from fastapi import Request
+from redis import Redis
 from sqlalchemy import Connection, Engine, create_engine
 from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
 from sqlalchemy.orm import DeclarativeBase, Session
 
 from app.config import Settings
@@ -25,12 +27,34 @@ def database_schema_current(connection: Connection) -> bool:
     return bool(expected) and current == expected
 
 
-def create_db_engine(settings: Settings) -> Engine | None:
+def database_target(settings: Settings):
     if settings.database_url is None:
         return None
-    url = make_url(settings.database_url.get_secret_value())
+    try:
+        url = make_url(settings.database_url.get_secret_value())
+    except (ArgumentError, ValueError):
+        # URL parsers may echo fragments of a malformed connection string.
+        raise ValueError("Invalid database connection settings") from None
     if url.drivername != "mysql+pymysql":
         raise ValueError("The platform requires mysql+pymysql (MySQL 8.4)")
+    return url
+
+
+def create_redis_client(settings: Settings) -> Redis | None:
+    if settings.redis_url is None:
+        return None
+    try:
+        return Redis.from_url(
+            settings.redis_url.get_secret_value(), socket_timeout=3, socket_connect_timeout=3
+        )
+    except (ValueError, TypeError):
+        raise ValueError("Invalid Redis connection settings") from None
+
+
+def create_db_engine(settings: Settings) -> Engine | None:
+    url = database_target(settings)
+    if url is None:
+        return None
     return create_engine(
         url,
         pool_pre_ping=True,

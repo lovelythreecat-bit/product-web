@@ -1,6 +1,5 @@
 """Real-service fixtures. Missing services skip; unsafe targets fail before any SQL."""
 
-import os
 from pathlib import Path
 from uuid import uuid4
 
@@ -14,25 +13,38 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db import create_db_engine
+from tests.service_config import service_config
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 
 
-def require_test_environment():
-    if os.getenv("TEST_ONLY") != "true" or os.getenv("APP_MODE") != "mock":
-        pytest.fail("Integration fixtures require TEST_ONLY=true and APP_MODE=mock")
+def pytest_addoption(parser):
+    parser.addoption("--compose-services", action="store_true", help="Use Compose services")
 
 
 @pytest.fixture(scope="session")
-def mysql_settings(tmp_path_factory):
-    raw_url = os.getenv("TEST_DATABASE_URL")
+def services(pytestconfig):
+    if not pytestconfig.getoption("--compose-services"):
+        return service_config()
+    config = service_config(BACKEND_ROOT.parent / "infra/env.example")
+    return {
+        "TEST_DATABASE_URL": config["TEST_DATABASE_URL"].replace(
+            "@127.0.0.1:13306/", "@mysql:3306/"
+        ),
+        "TEST_REDIS_URL": config["TEST_REDIS_URL"].replace("127.0.0.1:16379/", "redis:6379/"),
+    }
+
+
+@pytest.fixture(scope="session")
+def mysql_settings(tmp_path_factory, services):
+    raw_url = services.get("TEST_DATABASE_URL")
     if raw_url is None:
-        pytest.skip("Set TEST_DATABASE_URL to the isolated MySQL 8.4 test database")
-    require_test_environment()
+        pytest.skip("Set TEST_DATABASE_URL in backend/.env.test for isolated MySQL 8.4")
     url = make_url(raw_url)
     if (
         url.drivername != "mysql+pymysql"
         or url.database not in ("ecommerce_ai_test", "ecommerce_ai_test_t07_20261011")
+        or url.host not in ("localhost", "127.0.0.1", "mysql")
         or url.username != "ecommerce_test"
     ):
         pytest.fail("Refusing any database except ecommerce_test / ecommerce_ai_test on MySQL")
@@ -104,13 +116,13 @@ def mysql_probe_table(mysql_engine):
 
 
 @pytest.fixture
-def redis_namespace():
-    url = os.getenv("TEST_REDIS_URL")
+def redis_namespace(services):
+    url = services.get("TEST_REDIS_URL")
     if url is None:
-        pytest.skip("Set TEST_REDIS_URL to isolated Redis 7.4 database 15")
-    require_test_environment()
+        pytest.skip("Set backend/.env.test TEST_REDIS_URL to isolated Redis 7.4 database 15")
     client = Redis.from_url(url, socket_timeout=3, socket_connect_timeout=3)
-    if client.connection_pool.connection_kwargs.get("db") != 15:
+    options = client.connection_pool.connection_kwargs
+    if options.get("db") != 15 or options.get("host") not in ("localhost", "127.0.0.1", "redis"):
         client.close()
         pytest.fail("Integration fixtures require Redis database 15")
     prefix = f"TEST_ONLY:{uuid4().hex}:"
@@ -126,7 +138,7 @@ def redis_namespace():
 
 
 @pytest.fixture
-def auth_client(mysql_engine, mysql_settings, redis_namespace):
+def auth_client(mysql_engine, mysql_settings, redis_namespace, monkeypatch):
     from fastapi.testclient import TestClient
 
     from app.main import create_app
@@ -164,6 +176,22 @@ def auth_client(mysql_engine, mysql_settings, redis_namespace):
     app.state.auth_redis = redis
     with TestClient(app, base_url="https://testserver") as client:
         client.headers.update({"Origin": "https://testserver", "X-Requested-With": "platform"})
+        # Existing account/ledger tests still go through real one-time Redis challenges.
+        monkeypatch.setattr("app.auth.captcha._new_code", lambda: "K7U3M")
+        post = client.post
+
+        def post_with_captcha(path, **kwargs):
+            body = kwargs.get("json")
+            if (path in ("/api/v1/auth/login", "/api/v1/auth/register")
+                    and isinstance(body, dict) and app.state.auth_redis is not None
+                    and "captcha_id" not in body and "captcha_code" not in body):
+                issued = client.get("/api/v1/auth/captcha")
+                if issued.status_code == 200:
+                    kwargs["json"] = dict(body, captcha_id=issued.json()["challenge_id"],
+                                          captcha_code="K7U3M")
+            return post(path, **kwargs)
+
+        monkeypatch.setattr(client, "post", post_with_captcha)
         yield client
 
 

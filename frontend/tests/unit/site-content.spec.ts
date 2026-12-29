@@ -8,6 +8,8 @@ vi.mock('../../src/api/site',()=>api)
 vi.mock('../../src/features/auth/session',()=>({session:identity}))
 import SiteView from '../../src/features/admin/SiteView.vue'
 import HomeView from '../../src/features/site/HomeView.vue'
+import CustomerServiceView from '../../src/features/site/customer-service/CustomerServiceView.vue'
+import AuthShowcase from '../../src/features/auth/AuthShowcase.vue'
 const overlay=defineComponent({props:['open'],emits:['update:open'],template:'<section v-if="open"><slot/><button @click="$emit(\'update:open\',false)">取消</button><slot name="actions"/></section>'})
 const global={stubs:{AppDrawer:overlay,AppDialog:overlay,UserMenu:true,RouterLink:{props:['to'],template:'<a :href="to"><slot/></a>'}}}
 const content={product_intro:'original',agent_descriptions:{text:'text',image:'image',video:'video'},process_steps:['one']}
@@ -56,6 +58,21 @@ it('late content cannot become visible across an identity epoch',async()=>{
  expect(wrapper.findAll('button').find(b=>b.text()==='编辑介绍')!.attributes('disabled')).toBeDefined()
  wrapper.unmount()
 })
+it('labels automatic support, starts with no user messages and keeps the login artwork accessible',async()=>{
+ const chat=mount(CustomerServiceView,{global})
+ expect(chat.find('.fairy-message--user').exists()).toBe(false)
+ expect(chat.get('.fairy-chat-note').text()).toContain('自动回复')
+ await chat.get('#fairy-question').setValue('如何下载作品')
+ await chat.get('form').trigger('submit');await flushPromises()
+ expect(chat.get('[role="log"]').text()).toContain('我的作品')
+ const auth=mount(AuthShowcase,{global})
+ expect(auth.get('.showcase-art').attributes('alt')).toContain('商品图')
+ expect(auth.find('.motion-toggle').exists()).toBe(false)
+ for (const view of [chat,auth]) {
+  expect(view.text()).not.toMatch(/示例|演示|示意|测试|模拟|demo/i)
+  view.unmount()
+ }
+})
 it('homepage keeps the approved Feima showcase when CMS content is empty',async()=>{
  api.getPublicSite.mockResolvedValue({content:null});api.getPublicCases.mockResolvedValue([])
  const wrapper=mount(HomeView,{global});await flushPromises()
@@ -65,7 +82,9 @@ it('homepage keeps the approved Feima showcase when CMS content is empty',async(
  expect(wrapper.findAll('.showroom-grid figure')).toHaveLength(3)
  expect(wrapper.findAll('[data-guide]')).toHaveLength(4)
  expect(wrapper.get('.lingling-link img').attributes('src')).toContain('lingling.png')
- expect(wrapper.text()).toContain('动态分镜示意')
+ expect(wrapper.text()).toContain('动态分镜')
+ expect(wrapper.element.textContent).not.toMatch(/示例|演示|示意|测试|模拟|demo/i)
+ for (const node of wrapper.findAll('[aria-label], img')) expect([node.attributes('aria-label'), node.attributes('alt')].join(' ')).not.toMatch(/示例|演示|示意|测试|模拟|demo/i)
  expect(wrapper.find('.home-public-cases').exists()).toBe(false)
  expect(wrapper.text()).not.toContain('产品介绍正在准备中')
  expect(wrapper.text()).not.toMatch(/一套界面，两种舒适|主题基准|高保真提案|待确认|设计说明与改动边界/)

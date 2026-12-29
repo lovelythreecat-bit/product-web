@@ -11,6 +11,21 @@ const overlay = defineComponent({ props: ['open'], template: '<section v-if="ope
 const global = { stubs: { AppDrawer: overlay } }
 beforeEach(() => { vi.clearAllMocks(); api.getTextDefaultModel.mockResolvedValue({ model_config_id: null, revision: 0, connection_revision: 2 }); api.listTextModels.mockResolvedValue({ items: [row], next_cursor: null }) })
 
+it('renders independent model fields and only one message when there are no models', async () => {
+  api.getTextDefaultModel.mockResolvedValueOnce({ model_config_id: row.id })
+  const wrapper = mount(TextModelConfigs, { global })
+  await flushPromises()
+  const cells = wrapper.findAll('tbody td').map(node => node.text())
+  expect(cells).toEqual(expect.arrayContaining([row.name, row.model, '工作台默认模型', '启用', '已配置']))
+  wrapper.unmount()
+  api.listTextModels.mockResolvedValueOnce({ items: [], next_cursor: null })
+  const empty = mount(TextModelConfigs, { global })
+  await flushPromises()
+  expect(empty.get('.el-table__empty-text').text()).toBe('暂无数据')
+  expect(empty.text().match(/暂无数据/g)).toHaveLength(1)
+  empty.unmount()
+})
+
 it('creates, reads and clears reasoning effort without confusing none with model default', async () => {
   api.listTextModels.mockResolvedValue({ items: [{ ...row, reasoning_effort: 'low' }], next_cursor: null })
   const wrapper = mount(TextModelConfigs, { global }); await flushPromises()

@@ -10,7 +10,7 @@ def audit_admin(session, actor_id, action, object_id, reason, changes):
     """Internal call sites supply explicit metadata, never raw DTOs or snapshots."""
     row = AuditEvent(
         id=str(uuid4()),
-        actor_id=str(actor_id),
+        actor_id=str(actor_id) if actor_id is not None else None,
         action=action,
         object_id=str(object_id),
         reason=reason,

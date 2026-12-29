@@ -11,7 +11,6 @@ import ResultViewer from '../../components/ResultViewer.vue'
 import TextWarnings from '../../components/TextWarnings.vue'
 import AppDrawer from '../../components/AppDrawer.vue'
 import AppDialog from '../../components/AppDialog.vue'
-import AppIcon from '../../components/AppIcon.vue'
 const kind = ref<'' | 'copy' | 'image' | 'video'>(''), items = ref<Schema<'WorkView'>[]>([])
 const query = ref(''), appliedQuery = ref(''), page = ref(1), total = ref(0), pageSize = 10
 const loading = ref(false), error = ref(''), selected = ref<Schema<'WorkDetail'> | null>(null), detailsOpen = ref(false), deleteOpen = ref(false), deleting = ref(false)
@@ -59,7 +58,7 @@ async function remove() {
   <form class="works-search" role="search" aria-label="查询作品" @submit.prevent="search"><label for="works-query">商品名称</label><UiInput id="works-query" v-model="query" placeholder="输入商品名称查询作品" :maxlength="120" /><UiButton class="button primary" type="submit" :disabled="loading">查询</UiButton><UiButton class="button" type="button" :disabled="loading" @click="resetSearch">重置</UiButton></form>
   <div ref="scrollRoot" class="works-scroll" role="region" aria-label="作品列表" tabindex="0" :aria-busy="loading">
   <div v-if="error" class="works-error"><p class="field-error" role="alert">{{ error }}</p><UiButton class="button" type="button" :disabled="loading" @click="load(requestedPage)">重试加载</UiButton></div>
-  <div v-if="!items.length && !loading && !error" class="empty-state"><AppIcon name="works" /><h2>{{ appliedQuery ? '未找到匹配作品' : '暂无该类作品' }}</h2><p>{{ appliedQuery ? '请调整商品名称或作品类型后查询。' : '完整成果保存后会出现在这里。' }}</p></div>
+  <div v-if="!items.length && !loading && !error" class="empty-state">暂无数据</div>
   <div class="works-grid"><article v-for="work in items" :key="work.work_id" class="panel work-card" :class="{ 'copy-work-card': work.kind === 'copy' }" :data-work-id="work.work_id">
     <span class="status-label">{{ work.kind === 'copy' ? '文案' : work.kind === 'image' ? '图片' : '视频' }}</span>
     <ResultViewer :work="work" compact gallery-layout hide-copy-file-actions><template #actions><UiButton class="button" type="button" @click="inspect(work.work_id)">任务详情</UiButton><UiButton class="button danger" type="button" @click="confirmDelete(work.work_id)">删除作品</UiButton></template></ResultViewer>
@@ -69,10 +68,10 @@ async function remove() {
   <p v-if="loading" class="works-loading" role="status">正在读取作品…</p>
   </div>
   <UiPagination :page="page" :page-size="pageSize" :total="total" :disabled="loading" label="作品分页" @change="load" />
-  <AppDrawer v-model:open="detailsOpen" title="任务详情"><template v-if="selected"><dl class="detail-list"><dt>任务编号</dt><dd>{{ selected.task_id }}</dd><dt>作品编号</dt><dd>{{ selected.work_id }}</dd><dt>创建时间</dt><dd>{{ new Date(selected.created_at).toLocaleString('zh-CN') }}</dd><dt>任务状态 / 积分结算</dt><dd>{{ states[selected.source.task.state] || '状态待确认' }} / {{ settlements[selected.source.task.settlement_state] || '结算待确认' }}</dd><dt>原报价</dt><dd>{{ selected.source.task.quote.credits }} 积分</dd><dt>来源任务</dt><dd><RouterLink :to="'/workspace/' + encodeURIComponent(selected.conversation_id) + '?task=' + encodeURIComponent(selected.task_id)">查看来源任务</RouterLink></dd></dl>
+  <AppDrawer v-model:open="detailsOpen" title="任务详情"><template v-if="selected"><dl class="detail-list"><dt>任务编号</dt><dd>{{ selected.task_id }}</dd><dt>作品编号</dt><dd>{{ selected.work_id }}</dd><dt>创建时间</dt><dd>{{ new Date(selected.created_at).toLocaleString('zh-CN') }}</dd><dt>任务状态</dt><dd>{{ states[selected.source.task.state] || '状态待确认' }}</dd><dt>积分结算</dt><dd>{{ settlements[selected.source.task.settlement_state] || '结算待确认' }}</dd><dt>原报价</dt><dd>{{ selected.source.task.quote.credits }} 积分</dd><dt>来源任务</dt><dd><RouterLink :to="'/workspace/' + encodeURIComponent(selected.conversation_id) + '?task=' + encodeURIComponent(selected.task_id)">查看来源任务</RouterLink></dd></dl>
     <TextWarnings :warnings="selected.warnings || []" />
-    <details class="source-snapshot"><summary>原始输入快照</summary><h3>商品资料</h3><dl class="detail-list"><template v-for="row in displayRows(selected.source.input.product)" :key="row.label"><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></template></dl><h3>创作指令</h3><p class="source-instruction">{{ selected.source.input.instruction || '未填写' }}</p><h3>生成设置</h3><dl class="detail-list"><template v-for="row in displayRows(selected.source.input.parameters)" :key="row.label"><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></template></dl><p v-if="!Object.keys(selected.source.input.parameters).length">未设置额外参数</p><h3>来源素材</h3><ul class="source-materials"><li v-for="(item, index) in selected.source.materials" :key="item.file.file_id">参考素材 {{ index + 1 }} · {{ item.available ? '可用' : '需重新上传' }}</li></ul><p v-if="!selected.source.materials.length">无来源素材</p></details>
-    <details class="source-snapshot"><summary>积分关联记录</summary><dl class="detail-list"><dt>冻结记录</dt><dd>{{ selected.source.credit_reservation_id }}</dd><dt>积分流水</dt><dd v-for="id in selected.source.ledger_ids" :key="id">{{ id }}</dd></dl></details>
+    <details class="source-snapshot"><summary>原始输入快照</summary><h3>商品资料</h3><p v-if="!Object.keys(selected.source.input.product).length">暂无数据</p><dl v-else class="detail-list"><template v-for="row in displayRows(selected.source.input.product)" :key="row.label"><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></template></dl><h3>创作指令</h3><p class="source-instruction">{{ selected.source.input.instruction || '未填写' }}</p><h3>生成设置</h3><dl class="detail-list"><template v-for="row in displayRows(selected.source.input.parameters)" :key="row.label"><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></template></dl><p v-if="!Object.keys(selected.source.input.parameters).length">暂无数据</p><h3>来源素材</h3><ul class="source-materials"><li v-for="(item, index) in selected.source.materials" :key="item.file.file_id">参考素材 {{ index + 1 }} · {{ item.available ? '可用' : '需重新上传' }}</li></ul><p v-if="!selected.source.materials.length">暂无数据</p></details>
+    <details class="source-snapshot"><summary>积分关联记录</summary><dl class="detail-list"><dt>冻结记录</dt><dd>{{ selected.source.credit_reservation_id }}</dd><dt>积分流水</dt><dd v-if="!selected.source.ledger_ids.length">暂无数据</dd><dd v-for="id in selected.source.ledger_ids" :key="id">{{ id }}</dd></dl></details>
   </template></AppDrawer>
   <AppDialog v-model:open="deleteOpen" title="删除作品" purpose="delete"><template v-if="selected"><p>确认删除这份{{ selected.kind === 'copy' ? '文案' : selected.kind === 'image' ? '图片' : '视频' }}作品吗？</p><p v-if="selected.name">作品名称：{{ selected.name }}</p><p>作品编号：{{ selected.work_id }}</p><p>删除后此作品与原下载链接将不可访问；来源任务与积分记录继续保留。</p><p v-if="!selected.source.policy_versions['D-09']">缺少适用删除政策，当前无法删除。</p></template><p v-if="error" class="field-error" role="alert">{{ error }}</p><template #actions><UiButton class="button danger" type="button" :disabled="deleting || !selected?.source.policy_versions['D-09']" @click="remove">{{ deleting ? '正在删除…' : '确认删除' }}</UiButton></template></AppDialog>
   </section>
@@ -94,6 +93,7 @@ async function remove() {
 .work-card :deep(.result-body) { order:1; }
 .work-card :deep(.result-actions),.work-fallback-actions { order:4; min-height:44px; flex-shrink:0; flex-wrap:wrap; align-content:flex-start; margin:12px 8px 0; padding:8px 0 0; border-top:1px solid var(--color-border); gap:0 12px; }
 .work-card :deep(.result-feedback) { order:5; }
+.empty-state { min-height:320px; display:grid; place-items:center; color:var(--color-muted); }
 .work-card :deep(.result-feedback:empty) { display:none; }
 .work-card :deep(.result-actions .button),.work-fallback-actions .button { min-height:44px; padding:8px 0; border:0; background:none; font-size:13px; margin:0; color:var(--color-muted); }
 .work-card :deep(.result-actions .button:hover),.work-fallback-actions .button:hover { color:var(--color-primary); }
@@ -104,10 +104,6 @@ async function remove() {
 .work-origin a { min-height:44px; max-width:100%; display:block; line-height:44px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--color-muted); text-decoration:none; }
 .work-origin a:hover { color:var(--color-primary); text-decoration:underline; }
 .works-error { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:16px; margin-bottom:24px; border:1px solid var(--color-border); border-radius:12px; background:var(--color-panel); }
-.empty-state { min-height:320px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
-.empty-state>svg { width:40px; height:40px; color:var(--color-muted); margin-bottom:12px; }
-.empty-state h2 { margin:0 0 8px; font-size:18px; }
-.empty-state p { margin:0; font-size:14px; }
 .works-search { display:flex; align-items:center; gap:12px; flex-shrink:0; margin-bottom:16px; }
 .works-search label { white-space:nowrap; font-size:14px; }
 .works-search .ui-input-field { width:min(360px,100%); }

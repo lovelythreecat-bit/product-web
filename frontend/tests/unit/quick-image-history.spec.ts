@@ -52,7 +52,7 @@ it('does not list the current image as history when it has never been regenerate
     await view.get('button[aria-label="商品主图历史版本"]').trigger('click'); await flushPromises()
     const history = view.get('[role="dialog"][aria-label="商品主图历史版本"]')
     expect(history.findAll('[data-task-id]')).toHaveLength(0)
-    expect(history.text()).toContain('暂无历史版本')
+    expect(history.text()).toContain('暂无数据')
   } finally { view.unmount() }
 })
 

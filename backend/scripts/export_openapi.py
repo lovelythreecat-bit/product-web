@@ -16,7 +16,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    # Explicit values neutralize the caller's environment. No DB or network I/O.
+    # No local runtime file, DB or network I/O.
     settings = Settings(
         mode="mock",
         test_only=True,

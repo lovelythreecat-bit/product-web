@@ -11,7 +11,7 @@ afterEach(() => wrapper?.unmount())
 it('edits prices, preserves zero and nullable prices, cancel never saves', async () => {
  wrapper=mount(ParametersView,{global:{stubs:{AppDrawer:overlay}}});await flushPromises()
  const edit=()=>wrapper.findAll('button').find(x=>x.text()==='编辑参数')!
- await edit().trigger('click');await flushPromises();expect(wrapper.findAll('input[type="number"]')).toHaveLength(3)
+ await edit().trigger('click');await flushPromises();expect(wrapper.findAll('input[type="number"]')).toHaveLength(6)
  await wrapper.findAll('button').find(x=>x.text()==='取消')!.trigger('click');expect(api.saveParameterConfig).not.toHaveBeenCalled()
  await edit().trigger('click');await flushPromises();await wrapper.get('#text-price').setValue('0');await wrapper.get('#image-price').setValue('8');await wrapper.get('form').trigger('submit');await flushPromises()
  expect(api.saveParameterConfig).toHaveBeenCalledWith(expect.objectContaining({expected_version:null,text_price:0,image_price:8,video_price:null}))
@@ -29,7 +29,7 @@ it('hides assist configuration and omits its fields when saving prices', async (
  expect(wrapper.find('#assist-api-key').exists()).toBe(false)
  await wrapper.get('#image-price').setValue('9')
  await wrapper.get('form').trigger('submit');await flushPromises()
- expect(api.saveParameterConfig).toHaveBeenLastCalledWith({expected_version:'v1',text_price:0,image_price:9,video_price:null})
+ expect(api.saveParameterConfig).toHaveBeenLastCalledWith({expected_version:'v1',text_price:0,image_price:9,video_price:null,video_price_10s:null,video_price_15s:null,video_price_30s:null})
  expect(wrapper.text()).not.toContain('AI 完善')
 })
 it('rejects fractions before saving and retains editable draft on conflict',async()=>{

@@ -7,6 +7,7 @@ COPY backend/app ./app
 COPY backend/worker ./worker
 COPY backend/alembic.ini ./
 COPY backend/migrations ./migrations
+COPY backend/scripts ./scripts
 ENV PATH="/app/backend/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 ENTRYPOINT ["python", "-m", "app.operations.runtime"]
 CMD ["uvicorn", "app.main:application", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--log-level", "info"]

@@ -135,6 +135,47 @@ def test_legacy_new_intent_is_stale_even_if_old_spec_is_still_enabled():
     assert error.value.code == "QUOTE_STALE"
 
 
+def test_launch_video_quotes_pin_duration_and_price(monkeypatch):
+    from app.catalog import parameters
+    from scripts.apply_launch_prices import PRICES
+
+    current = SimpleNamespace(version=str(uuid4()), **PRICES)
+    monkeypatch.setattr(parameters, "read_parameters", lambda *a, **kw: current)
+    selected = agent()
+    selected = selected.model_copy(update={
+        "kind": "video", "protocol_version": "video-agent-v1",
+        "input_support": selected.input_support.model_copy(update={"max_materials": 1}),
+    })
+    catalog = CatalogService(None, mode="mock")
+    monkeypatch.setattr(catalog, "_current_agent", lambda *a: selected)
+    frame = str(uuid4())
+    value = InputSnapshot(
+        product_version="p1", product={"name": "茶杯"}, instruction="",
+        parameters={"first_frame_file_id": frame, "aspect_ratio": "9:16"},
+        material_versions=[{"file_id": frame, "version": "v1"}],
+    )
+    with pytest.raises(CatalogError):
+        catalog._agent_quote(value, selected.agent_id)
+    for seconds in (True, 5.0, "5", 0, 6, 31, []):
+        value.parameters["duration_seconds"] = seconds
+        with pytest.raises(CatalogError):
+            catalog._agent_quote(value, selected.agent_id)
+    for seconds, credits in [(5, 120), (10, 230), (15, 330), (30, 600)]:
+        value.parameters["duration_seconds"] = seconds
+        result = catalog._agent_quote(value, selected.agent_id)
+        assert result.quote.credits == result.price.credits == credits
+        assert catalog.validate_confirmed_quote(result.quote, value).quote == result.quote
+    value.parameters["duration_seconds"] = 5
+    with pytest.raises(CatalogError) as error:
+        catalog.validate_confirmed_quote(result.quote, value)
+    assert error.value.code == "QUOTE_STALE"
+    current.video_price = None
+    with pytest.raises(CatalogError):
+        catalog._agent_quote(value, selected.agent_id)
+    current.video_price = 0
+    assert catalog._agent_quote(value, selected.agent_id).quote.credits == 0
+
+
 @pytest.mark.parametrize(('output_type', 'expected'), [
     ('main_image', 7), ('detail_page', 21), ('pdd_white_background', 7), ('long_image', 7),
 ])

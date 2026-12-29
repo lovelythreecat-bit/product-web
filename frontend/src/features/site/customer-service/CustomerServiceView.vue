@@ -9,14 +9,13 @@ const input = ref('')
 const inputElement = ref<HTMLInputElement>()
 const conversation = ref<HTMLDivElement>()
 const messages = ref<{ role: 'user' | 'assistant'; text: string; id: number }[]>([
-  { id: 0, role: 'user', text: '第一次使用，不知道从哪里开始。' },
-  { id: 1, role: 'assistant', text: '别担心，告诉我你的目标，我陪你一步步完成。' },
+  { id: 0, role: 'assistant', text: '你好，我是玲玲。你想了解文案、图片还是视频创作？' },
 ])
-let nextId = 2
+let nextId = 1
 const questions = [
   { icon: 'book', text: '如何开始使用？', answer: '从创作工作台开始吧。准备好商品名称、卖点和参考图片，再选择文案、图片或视频创作。提交前记得确认内容与费用。' },
   { icon: 'star', text: '下一步怎么操作？', answer: '使用快速生成时，可以依次确认商品资料、营销文案、图片和视频。每一步先查看结果、确认满意，再继续下一步。' },
-  { icon: 'shield', text: '还有其他问题', answer: '你可以试着问我“怎样写文案”“怎样生成图片”或“在哪里查看作品”。这里是互动演示，提供基础使用指引，暂未连接实时客服。' },
+  { icon: 'shield', text: '还有其他问题', answer: '你可以试着问我“怎样写文案”“怎样生成图片”或“在哪里查看作品”。' },
 ] as const
 
 function replyFor(question: string) {
@@ -28,7 +27,7 @@ function replyFor(question: string) {
   if (/视频/.test(question)) return '准备商品介绍和参考图片，进入视频创作。先确认方案，再开始生成，完成后可以预览和下载。'
   if (/开始|使用|新手/.test(question)) return questions[0].answer
   if (/下一步|操作/.test(question)) return questions[1].answer
-  return '这里是玲玲的互动演示，暂时只能回答基础使用问题。你可以问我如何开始创作、生成图片或查看作品，也可以点击下方入口前往创作工作台。'
+  return '我目前只能解答基础使用问题。你可以问我如何开始创作、生成图片或查看作品。'
 }
 function scrollBehavior(): ScrollBehavior {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
@@ -79,12 +78,12 @@ function handleEnter(event: KeyboardEvent) {
       <section id="companionship" class="fairy-companion fairy-section" aria-labelledby="companion-title">
         <div class="fairy-feature-copy"><h2 id="companion-title">梦幻陪伴</h2><p class="fairy-feature-subtitle">温柔回应，随时为你解答</p><p>把每一次提问，变成轻松的交流。</p><FairyArtwork kind="horse" class="fairy-companion-horse" /></div>
         <div class="fairy-chat">
-          <div class="fairy-chat-header"><FairyArtwork kind="avatar" class="fairy-avatar" /><h3>与玲玲聊聊</h3><span>互动演示</span></div>
-          <div ref="conversation" class="fairy-chat-messages" role="log" aria-label="示例对话" aria-live="polite" aria-relevant="additions" tabindex="0">
-            <div v-for="message in messages" :key="message.id" class="fairy-message" :class="`fairy-message--${message.role}`"><FairyArtwork v-if="message.role === 'assistant'" kind="avatar" class="fairy-avatar" /><p><span class="fairy-sr-only">{{ message.role === 'user' ? '你：' : '玲玲演示：' }}</span>{{ message.text }}</p><span v-if="message.role === 'user'" class="fairy-user-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4" /><path d="M4 22v-3a8 8 0 0 1 16 0v3Z" /></svg></span></div>
+          <div class="fairy-chat-header"><FairyArtwork kind="avatar" class="fairy-avatar" /><h3>与玲玲聊聊</h3><span>自助问答</span></div>
+          <div ref="conversation" class="fairy-chat-messages" role="log" aria-label="与玲玲的对话" aria-live="polite" aria-relevant="additions" tabindex="0">
+            <div v-for="message in messages" :key="message.id" class="fairy-message" :class="`fairy-message--${message.role}`"><FairyArtwork v-if="message.role === 'assistant'" kind="avatar" class="fairy-avatar" /><p><span class="fairy-sr-only">{{ message.role === 'user' ? '你：' : '玲玲：' }}</span>{{ message.text }}</p><span v-if="message.role === 'user'" class="fairy-user-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4" /><path d="M4 22v-3a8 8 0 0 1 16 0v3Z" /></svg></span></div>
           </div>
-          <form class="fairy-chat-form" @submit.prevent="ask(input)"><label for="fairy-question" class="fairy-sr-only">输入你想了解的问题</label><input id="fairy-question" ref="inputElement" v-model="input" type="text" autocomplete="off" maxlength="300" placeholder="输入你想了解的问题…" aria-describedby="fairy-demo-note" @keydown.enter="handleEnter" /><button type="submit" :disabled="!input.trim()" aria-label="发送问题"><FairyIcon name="send" /></button></form>
-          <div class="fairy-chat-note"><span id="fairy-demo-note">示例互动，暂未连接实时客服</span><RouterLink to="/workspace">前往创作工作台 <span aria-hidden="true">↗</span></RouterLink></div>
+          <form class="fairy-chat-form" @submit.prevent="ask(input)"><label for="fairy-question" class="fairy-sr-only">输入你想了解的问题</label><input id="fairy-question" ref="inputElement" v-model="input" type="text" autocomplete="off" maxlength="300" placeholder="输入你想了解的问题…" aria-describedby="fairy-chat-note" @keydown.enter="handleEnter" /><button type="submit" :disabled="!input.trim()" aria-label="发送问题"><FairyIcon name="send" /></button></form>
+          <div class="fairy-chat-note"><span id="fairy-chat-note">自动回复，暂未接入人工客服</span><RouterLink to="/workspace">前往创作工作台 <span aria-hidden="true">↗</span></RouterLink></div>
         </div>
       </section>
 
@@ -100,6 +99,6 @@ function handleEnter(event: KeyboardEvent) {
     </div>
 
     <section class="fairy-closing" aria-labelledby="closing-title"><div class="fairy-closing-inner fairy-wrap"><FairyArtwork kind="portrait" class="fairy-closing-girl" /><div class="fairy-closing-copy"><h2 id="closing-title">开启童话般智能服务</h2><p>让每一次相遇，都多一点温暖。</p><button class="fairy-button" type="button" @click="focusConversation">开始对话</button></div><FairyArtwork kind="horse" class="fairy-closing-horse" /></div></section>
-    <footer class="fairy-footer fairy-wrap"><span>玲玲 AI 客服 <span aria-hidden="true">·</span> 让智能服务像童话一样温暖</span><RouterLink to="/">返回平台首页 <span aria-hidden="true">↗</span></RouterLink></footer>
+    <footer class="fairy-footer fairy-wrap"><span>玲玲 AI 客服 <span aria-hidden="true">·</span> 让智能服务像童话一样温暖</span><a href="/">返回平台首页 <span aria-hidden="true">↗</span></a></footer>
   </div>
 </template>

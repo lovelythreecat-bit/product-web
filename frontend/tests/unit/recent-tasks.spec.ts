@@ -28,6 +28,12 @@ async function setup(path = '/workspace/shared?task=task-old') {
   await flushPromises()
   return { wrapper, router }
 }
+it('uses the same empty message for desktop and mobile history', async () => {
+  api.listTasks.mockResolvedValue({ items: [], next_cursor: null })
+  const { wrapper } = await setup('/workspace/ordinary')
+  expect(wrapper.get('.history-empty').text()).toBe('暂无数据')
+  expect(wrapper.get('.el-select__placeholder').text()).toBe('暂无数据')
+})
 it('lists individual tasks from the same conversation and selects their precise task links', async () => {
   const { wrapper, router } = await setup()
   const links = wrapper.findAll('.task-history-item')

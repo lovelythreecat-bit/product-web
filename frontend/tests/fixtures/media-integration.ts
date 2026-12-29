@@ -22,7 +22,7 @@ createApp(defineComponent({ setup() {
   const current = ref<MediaTaskState>(media)
   const materials = [{file_id:'00000000-0000-4000-8000-000000000001'}]
   return () => h('main',{class:'fixture'},[
-    h('h1','媒体接入交互验证'),h('p','TEST_ONLY 合成资料'),
+    h('h1','图片与视频创作'),
     h('section',{class:'panel'},[h('h2','图片创作'),h(MediaChoices,{
       protocol:'image-agent-v1',modelValue:image.value,materials:[],
       'onUpdate:modelValue':value=>{image.value=value}})]),

@@ -1,17 +1,19 @@
 # 首页摄影 V3 发布记录 · 2026-11-03
 
+> 已脱敏。文中的示例地址和目录用于说明历史发布流程。原始记录单独保管。
+
 用户明确要求“首页帮我发布到服务器”。北京时间 20:03:43 发布摄影配图 V3 首页，服务器返回 `RELEASE_OK`。
 
-- 访问入口：<http://43.142.150.158/>。
+- 访问入口：<http://192.0.2.1/>。
 - 从当前首页源码独立构建，包含六张新摄影示例及一张复用输入图。发布暂存源码位于 `tmp/homepage-photo-release-20261103/frontend/`。
 - 排除工作区未发布的客服页导航改动：独立构建中的 `CustomerServiceView.vue` 与 `customer-service.css` 使用 Git HEAD 版本，原工作区文件保持不变。客服样式哈希与上一线上版本一致。
 - 仅发布前端；190 个后端应用、迁移及依赖文件与服务器无差异。未重启服务，未修改数据库、账号、积分、模型或业务配置。
 
 ## 发布与回滚位置
 
-- 线上：`/opt/yingzuo/releases/20261029/web/frontend/dist`。
-- 暂存：`/opt/yingzuo/releases/homepage-photo-v3-20261103-200343`。
-- 完整旧前端备份：`/srv/yingzuo/backups/homepage-photo-v3-before-20261103-200343.tar.gz`，权限 600。
+- 线上：`<发布目录>`。
+- 暂存：`<发布目录>`。
+- 完整旧前端备份：`<备份文件>`，权限 600。
 - 发布包 SHA256：`ad374cf56ea1609f4cc65d097523ec2b4205062a0dfa15887cefb21fb5ab4c6f`。
 - 新入口脚本：`/assets/index-DzPCuCdt.js`。
 

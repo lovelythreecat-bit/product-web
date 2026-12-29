@@ -31,19 +31,11 @@ TaskCard 只读取持久任务详情，执行状态与积分结算分别展示�
 从仓库根目录PowerShell执行（已装依赖/Chromium缓存，不下载浏览器）：
 
 ```powershell
-$env:APP_MODE='mock'
-$env:APP_TEST_ONLY='true'
-$env:TEST_ONLY='true'
-$env:PYTHONDONTWRITEBYTECODE='1'
-$env:PYTHONUTF8='1'
-$env:NO_COLOR=$null
-$env:TEST_DATABASE_URL='mysql+pymysql://ecommerce_test:TEST_ONLY_test_local@127.0.0.1:13306/ecommerce_ai_test_t07_20261011?charset=utf8mb4'
-$env:TEST_REDIS_URL='redis://127.0.0.1:16379/15'
-$env:PLAYWRIGHT_BROWSERS_PATH=(Join-Path $PWD 'frontend/.cache/ms-playwright')
+if (-not (Test-Path backend/.env.test)) { Copy-Item infra/env.example backend/.env.test }
 pnpm --dir frontend exec playwright test
 ```
 
-Python使用`backend/.venv/Scripts/python.exe`，已安装项目依赖，MySQL migration须为0021_site_content。API本地18018、Vite HTTPS15173必须空闲；mock/control端口随机。没有reuseExistingServer。测试证书保存在每次独立`frontend/.cache/browser/TEST_ONLY-UUID/`，只测试忽略其信任，不改系统证书或生产安全。测试结束关闭自己创建的Vite、API、mock与worker；`startup.json`/`processes.json`记录健康与exit，保留本run磁盘/SQL业务证据，仅清本run Redis前缀。
+Python使用`backend/.venv/Scripts/python.exe`，已安装项目依赖，MySQL 结构须与当前迁移版本一致。API本地18018、Vite HTTPS15173必须空闲；mock/control端口随机。没有reuseExistingServer。测试证书保存在每次独立`frontend/.cache/browser/TEST_ONLY-UUID/`，只测试忽略其信任，不改系统证书或生产安全。测试结束关闭自己创建的Vite、API、mock与worker；`startup.json`/`processes.json`记录健康与exit，保留本run磁盘/SQL业务证据，仅清本run Redis前缀。
 
 全量后端测试和本套浏览器测试串行，因为注册测试政策head在共享mock库。每次启动建立独立账号前缀、真实服务发布的目录/TEST_ONLY政策和独立stream/group；Worker只处理通过`/register`校验过的本run账号及Agent的实际task ID。并不扫描其他任务。API无生产调试路由。
 

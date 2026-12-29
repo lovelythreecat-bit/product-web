@@ -8,4 +8,11 @@ if [ ! -x /runtime/tools/bin/uv ]; then
   wait "$installer"
   trap - TERM INT
 fi
-exec /runtime/tools/bin/uv run --frozen --project /workspace/backend pytest -o cache_dir=/runtime/pytest-cache "$@"
+# Create the environment on the named volume, keeping the source read-only.
+uv=/runtime/tools/bin/uv
+if [ ! -x /runtime/venv/bin/python ]; then
+  "$uv" venv --no-python-downloads /runtime/venv
+fi
+. /runtime/venv/bin/activate
+"$uv" sync --active --frozen --cache-dir /runtime/cache --link-mode copy --no-python-downloads --project /workspace/backend
+exec /runtime/venv/bin/python -B -m pytest --compose-services -o cache_dir=/runtime/pytest-cache "$@"

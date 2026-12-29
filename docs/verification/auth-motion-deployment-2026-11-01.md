@@ -1,15 +1,17 @@
 # 动态登录页线上发布记录
 
+> 已脱敏。文中的示例地址和目录用于说明历史发布流程。原始记录单独保管。
+
 2026-11-01，用户确认动态登录页并授权实现、发布及多 agent 执行。北京时间 20:12:14 开始发布，结果 `RELEASE_OK`。
 
 ## 发布内容
 
 登录／注册采用已确认的飞马蓝色双主题。左侧商品图与示例卡片悬浮、文案逐字展示、鼠标轻微景深，支持暂停与减少动态效果；手机隐藏展示区。品牌读取后台配置，认证字段、校验、提交锁、幂等和跳转语义沿用原实现。
 
-- 入口：<http://43.142.150.158/login>、<http://43.142.150.158/register>。
-- 静态目录：`/opt/yingzuo/releases/20261029/web/frontend/dist`。
-- 备份：`/srv/yingzuo/backups/auth-motion-before-20261101-201214.tar.gz`。
-- 发布暂存：`/opt/yingzuo/releases/auth-motion-20261101-201214`，含 `previous-index.html`。
+- 入口：<http://192.0.2.1/login>、<http://192.0.2.1/register>。
+- 静态目录：`<发布目录>`。
+- 备份：`<备份文件>`。
+- 发布暂存：`<发布目录>`，含 `previous-index.html`。
 - 构建包 SHA256：`f6978b25e3268bda3176afdff1bf29e09e16b01c7007483b0ae49ba915bc2fae`。
 - 新入口 SHA256：`94949dcb3ecc99dffc1bd3ec14920cd743ff08fcac1cd6958e0fdad67b18de37`。
 - 原入口 SHA256：`19dd85b1ea7f6aaeb2497fad808cf4409607bd789b8aa914d2cbb802f14b2892`。

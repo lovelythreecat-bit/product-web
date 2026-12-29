@@ -20,6 +20,8 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
+VIDEO_ENTRY = str(Path(__file__).resolve().with_name("start_video.py"))
+
 
 class StartupError(Exception):
     pass
@@ -58,7 +60,7 @@ class Service:
     python: Path
     args: tuple[str, ...]
     health: str | None = None
-    env: dict[str, str] = field(default_factory=dict, repr=False)
+    video_settings: dict[str, str] | None = field(default=None, repr=False)
 
 
 def literal_env(path):
@@ -101,7 +103,17 @@ def owned_processes(service, rows):
         # Match module/ASGI identity and endpoint/queue, independent of flag order.
         identity_length = 3 if args[:2] == ["-m", "uvicorn"] else 2
         identity = args[:identity_length]
-        if not any(tokens[i : i + len(identity)] == identity for i in range(len(tokens))):
+        identities = [identity]
+        # Keep recognizing processes started before the private-pipe launcher.
+        if service.name == "video-worker":
+            identities.append(["-m", "video_agent.worker_main"])
+        elif service.name == "video-api":
+            identities.append(["-m", "uvicorn", "api_app.app:create_app"])
+        if not any(
+            tokens[i : i + len(item)] == item
+            for item in identities
+            for i in range(len(tokens))
+        ):
             return False
         for flag in ("--port", "--host", "--stream", "--group"):
             if flag in args:
@@ -149,6 +161,16 @@ def windows_environment():
             pass
     env["PATH"] = os.pathsep.join(paths)
     return env
+
+
+def video_environment(runtime):
+    # Retain Windows, Python and FFmpeg essentials only. Never inherit agent settings.
+    allowed = {
+        "PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "PATHEXT", "COMSPEC",
+        "USERPROFILE", "APPDATA", "LOCALAPPDATA", "PROGRAMDATA", "PROGRAMFILES",
+        "SYSTEMDRIVE", "HOMEDRIVE", "HOMEPATH", "PYTHONUTF8",
+    }
+    return {key: value for key, value in runtime.items() if key.upper() in allowed}
 
 
 class Manager:
@@ -270,16 +292,23 @@ class Manager:
         self.log_root.mkdir(parents=True, exist_ok=True)
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
         log = self.log_root / f"{service.name}-{stamp}.log"
+        video = service.video_settings is not None
         with log.open("ab", buffering=0) as handle:
             process = subprocess.Popen(
                 [str(service.python), *service.args],
                 cwd=service.root,
-                env={**self.env, **service.env},
-                stdin=subprocess.DEVNULL,
+                env=video_environment(self.env) if video else self.env,
+                stdin=subprocess.PIPE if video else subprocess.DEVNULL,
                 stdout=handle,
                 stderr=subprocess.STDOUT,
                 creationflags=subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP,
             )
+        if video:
+            try:
+                with process.stdin as pipe:
+                    pipe.write(json.dumps(service.video_settings).encode("utf-8"))
+            except OSError:
+                raise StartupError(f"{service.name}: configuration transfer failed") from None
         self.started.append((service, process, log))
         print(f"[START] {service.name}: PID {process.pid}; log: {log}", flush=True)
         return process
@@ -435,6 +464,8 @@ class Manager:
         video_env = literal_env(video_root / ".env")
         if any(not key.startswith("VIDEO_AGENT_") for key in video_env):
             raise StartupError("Video .env contains unexpected variable names")
+        if not Path(VIDEO_ENTRY).is_file():
+            raise StartupError("Video startup script is missing")
         if not Path(video_env.get("VIDEO_AGENT_HOME", ".video-agent")).is_absolute():
             video_env["VIDEO_AGENT_HOME"] = str(
                 video_root / video_env.get("VIDEO_AGENT_HOME", ".video-agent")
@@ -442,7 +473,15 @@ class Manager:
         video_host = video_env.get("VIDEO_AGENT_API_HOST", "127.0.0.1")
         video_host = "127.0.0.1" if video_host in {"0.0.0.0", "::"} else video_host
         video_port = video_env.get("VIDEO_AGENT_API_PORT", "8000")
-        video_base = f"http://{video_host}:{video_port}"
+        if (
+            not video_host
+            or any(c in video_host for c in "@/?#\\")
+            or not video_port.isdecimal()
+            or not 1 <= int(video_port) <= 65535
+        ):
+            raise StartupError("Invalid video API host or port")
+        host_for_url = f"[{video_host}]" if ":" in video_host else video_host
+        video_base = f"http://{host_for_url}:{video_port}"
         backend = self.root / "backend"
         return [
             Service(
@@ -463,26 +502,26 @@ class Manager:
                 "video-worker",
                 video_root,
                 py(video_root),
-                ("-m", "video_agent.worker_main"),
-                None,
-                video_env,
+                (VIDEO_ENTRY, "video-worker"),
+                video_settings={
+                    key: value for key, value in video_env.items()
+                    if key not in {"VIDEO_AGENT_BUSINESS_TOKEN", "VIDEO_AGENT_ADMIN_TOKEN"}
+                },
             ),
             Service(
                 "video-api",
                 video_root,
                 py(video_root),
                 (
-                    "-m",
-                    "uvicorn",
-                    "api_app.app:create_app",
-                    "--factory",
+                    VIDEO_ENTRY,
+                    "video-api",
                     "--host",
                     video_host,
                     "--port",
                     video_port,
                 ),
                 video_base + "/health/ready",
-                video_env,
+                video_settings=video_env,
             ),
             Service(
                 "web-api",
@@ -529,8 +568,8 @@ class Manager:
             host, port = url.host, url.port or 3306
         elif service.name == "video-worker":
             host, port = (
-                service.env.get("VIDEO_AGENT_DB_HOST", "127.0.0.1"),
-                int(service.env.get("VIDEO_AGENT_DB_PORT", "3306")),
+                service.video_settings.get("VIDEO_AGENT_DB_HOST", "127.0.0.1"),
+                int(service.video_settings.get("VIDEO_AGENT_DB_PORT", "3306")),
             )
         else:
             return

@@ -8,8 +8,8 @@ test('two image models save through a drawer with hidden bindings, blank keys an
   const connection={id:'c',kind:'image',base_url:'https://agent.example',revision:2,
     has_service_key:true,has_management_key:false,default_config_id:'a',image_model:'fast'}
   let models={revision:2,versions:{'/api/v1/agent-configs/a':1},
-    text_model:{base_url:'https://text.example/v1',model:'TEST_ONLY 视觉文字模型',protocol:'chat_completions',has_api_key:true,enabled:true},
-    image_model:{base_url:'https://image.example/v1',model:'TEST_ONLY 图片模型',protocol:'openai_images',has_api_key:true,enabled:true}}
+    text_model:{base_url:'https://text.example/v1',model:'视觉文字模型',protocol:'chat_completions',has_api_key:true,enabled:true},
+    image_model:{base_url:'https://image.example/v1',model:'图片模型',protocol:'openai_images',has_api_key:true,enabled:true}}
   let conflict=false
   await page.route('**/api/v1/admin/**',async route=>{
     const request=route.request(),path=new URL(request.url()).pathname
@@ -39,7 +39,7 @@ test('two image models save through a drawer with hidden bindings, blank keys an
   await expect(page.locator('#image-text-url')).toBeFocused()
   await expect(page.locator('#image-text-key')).toHaveValue('')
   await expect(page.locator('#image-generation-key')).toHaveValue('')
-  await page.locator('#image-text-model').fill('TEST_ONLY 更新文字模型')
+  await page.locator('#image-text-model').fill('商品文案模型')
   await selectOption(page.getByRole('combobox',{name:'调用协议',exact:true}),'openrouter_images')
   await expect(page.locator('#image-generation-key')).toHaveAttribute('required','')
   await page.locator('#image-generation-key').fill('TEST_ONLY_private')
@@ -49,7 +49,7 @@ test('two image models save through a drawer with hidden bindings, blank keys an
   await expect(page.getByRole('dialog')).not.toBeVisible()
   await expect(page.getByText('图片模型配置已保存。',{exact:true})).toBeVisible()
   expect(writes[0]).toMatchObject({expected_revision:2,expected_versions:models.versions,
-    text_model:{model:'TEST_ONLY 更新文字模型'},image_model:{protocol:'openrouter_images',api_key:'TEST_ONLY_private'}})
+    text_model:{model:'商品文案模型'},image_model:{protocol:'openrouter_images',api_key:'TEST_ONLY_private'}})
   expect(writes[0].text_model).not.toHaveProperty('api_key')
   await expect(configure).toBeFocused()
   await page.screenshot({path:resolve('../docs/verification/screenshots/image-model-settings-2026-10-16-summary-'+info.project.name+'.png'),fullPage:true})

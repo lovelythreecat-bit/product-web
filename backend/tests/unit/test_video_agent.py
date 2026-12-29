@@ -152,7 +152,7 @@ def test_public_video_options_use_live_business_capabilities_and_project_only_ch
             assert key.get_secret_value() == "business"
         def json(self, method, path):
             calls.append((method, path))
-            return {"duration_tiers": [6, 12], "default_duration": 12,
+            return 200, {"duration_tiers": [6, 12], "default_duration": 12,
                     "aspect_ratios": ["9:16", "16:9"], "adapters": {"private": "discard"}}
     monkeypatch.setattr(module, "MediaClient", Client)
     assert module.read_video_options(None, None).model_dump() == {
@@ -171,7 +171,7 @@ def test_public_video_options_reject_malformed_capabilities(monkeypatch, patch):
                "aspect_ratios": ["9:16", "16:9"], **patch}
     monkeypatch.setattr(module, "read_media_connection", lambda *args: type(
         "Connection", (), {"base_url": "https://video.example", "service_key": "key"})())
-    monkeypatch.setattr(module.MediaClient, "json", lambda *args: payload)
+    monkeypatch.setattr(module.MediaClient, "json", lambda *args: (200, payload))
     with pytest.raises(module.MediaServiceError):
         module.read_video_options(None, None)
 
@@ -529,6 +529,14 @@ def plan_view(view):
             "unknown_secret": "must-not-project",
         },
     }
+
+
+def test_plan_must_match_paid_duration(monkeypatch):
+    _, adapter, state, _, view = prepare(monkeypatch)
+    state["request_body"]["video_options"]["duration_seconds"] = 30
+    monkeypatch.setattr(adapter.client, "json", lambda *a: (200, plan_view(view)))
+    with pytest.raises(ValueError, match="Unsupported video plan options"):
+        adapter._plan(view["task_id"], 1)
 
 
 @pytest.mark.parametrize("lost_receipt", [False, True])

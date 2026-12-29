@@ -6,13 +6,16 @@ import { createServer as createHttpServer } from 'node:http'
 import { spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { createServer as createViteServer } from 'vite'
 import { stopOwnedRuntime, waitForHealth } from '../e2e/runtime-lifecycle'
 
 const facts:unknown[]=[]
 function record(value:string) {facts.push(JSON.parse(value))}
-afterAll(()=>{if(process.env.TEST_LIFECYCLE_EVIDENCE)writeFileSync(process.env.TEST_LIFECYCLE_EVIDENCE,JSON.stringify(facts,null,2))})
+afterAll(() => {
+  mkdirSync('.cache', { recursive: true })
+  writeFileSync('.cache/runtime-lifecycle.json', JSON.stringify(facts, null, 2))
+})
 
 async function ownChild() {
   const child = spawn(process.execPath, ['-e', "process.on('message',m=>{if(m==='stop')process.exit(0)});setInterval(()=>{},1000);console.log('ready')"], {windowsHide:true,stdio:['ignore','pipe','pipe','ipc']})

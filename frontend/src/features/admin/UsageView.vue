@@ -40,7 +40,7 @@ watch(chartElement, (element, _previous, onCleanup) => {
   })
 }, { flush: 'post' })
 const number = (value: number | null | undefined) => value == null ? '未提供' : value.toLocaleString('zh-CN')
-const rate = (value: number | null | undefined) => value === null ? '暂无终态样本' : value === undefined ? '未提供' : (value * 100).toFixed(1) + '%'
+const rate = (value: number | null | undefined) => value === null ? '暂无数据' : value === undefined ? '未提供' : (value * 100).toFixed(1) + '%'
 const kindName: Record<string, string> = { copy: '文案', text: '文本', image: '图片', video: '视频' }
 
 function load() {
@@ -159,17 +159,13 @@ onMounted(load)
         <div><span class="metric-label">累计消费积分</span><strong>{{ number(stats.credits_consumed) }}<small>积分</small></strong><span class="metric-note">仅统计已完成消费</span></div>
       </section>
 
-      <div v-if="stats.generated_count === 0" class="overview-empty">
-        <strong>暂无任务记录</strong><p>任务受理后，这里会展示真实用量。已配置的 Agent 仍可在下方查看。</p>
-      </div>
-
       <div class="overview-charts">
         <section class="overview-panel user-panel" aria-label="用户增长与活跃">
           <div class="chart-heading"><h2>用户增长与活跃</h2><span class="trend-period">近 {{ stats.trend_days || 14 }} 天</span></div>
           <div class="period-summary"><span>近 {{ stats.trend_days || 14 }} 天注册 <strong>{{ number(stats.registered_in_trend) }}</strong> 人</span><span>期间活跃 <strong>{{ number(stats.active_in_trend) }}</strong> 人</span></div>
           <UserActivityChart v-if="userTrendAvailable" :days="trend" />
-          <p v-else class="chart-empty">暂未提供用户趋势数据。</p>
-          <p class="panel-note">活跃：提交过创作任务的去重用户；不含管理员。</p>
+          <p v-else class="chart-empty">暂无数据</p>
+          <p v-if="userTrendAvailable || stats.active_in_trend != null" class="panel-note">活跃用户按提交过创作任务的去重用户统计，不含管理员。</p>
         </section>
         <section class="overview-panel trend-panel" aria-label="日趋势">
           <div class="chart-heading">
@@ -179,20 +175,17 @@ onMounted(load)
               <UiButton type="button" class="button" :class="{ primary: metric === 'credits_consumed' }" :aria-pressed="metric === 'credits_consumed'" @click="metric = 'credits_consumed'">消费积分</UiButton>
             </div>
           </div>
-          <div class="period-summary"><span>近 {{ stats.trend_days || 14 }} 天{{ trendTitle }} <strong>{{ number(trendTotal) }}</strong> {{ metric === 'task_count' ? '次' : '积分' }}</span></div>
-          <template v-if="stats.daily_trend !== undefined">
+          <template v-if="trend.length">
+            <div class="period-summary"><span>近 {{ stats.trend_days || 14 }} 天{{ trendTitle }} <strong>{{ number(trendTotal) }}</strong> {{ metric === 'task_count' ? '次' : '积分' }}</span></div>
             <div ref="chartElement" class="trend-chart" role="img" :aria-label="trendDescription" />
-            <p v-if="!trend.length" class="chart-empty">这段时间暂无日趋势记录。</p>
-            <p v-else-if="trendTotal === 0" class="chart-empty">这段时间暂无{{ metric === 'task_count' ? '任务' : '积分消费' }}，图中各日均为 0。</p>
           </template>
-          <p v-else class="chart-empty">暂未提供日趋势数据。</p>
+          <p v-else class="chart-empty">暂无数据</p>
         </section>
 
         <section class="overview-panel state-panel" aria-label="任务状态分布">
           <div class="chart-heading"><h2>任务状态</h2><span class="trend-period">累计</span></div>
           <div class="state-summary"><span>未结算任务 <strong>{{ number(stats.unsettled_count) }}</strong></span><span>当前冻结 <strong>{{ number(stats.credits_frozen) }}</strong> 积分</span></div>
-          <p v-if="stats.state_counts === undefined" class="chart-empty">暂未提供状态分布。</p>
-          <p v-else-if="!stateRows.length" class="chart-empty">暂无任务状态记录。</p>
+          <p v-if="!stateRows.length" class="chart-empty">暂无数据</p>
           <dl v-else class="state-distribution">
             <div v-for="row in stateRows" :key="row.state">
               <dt>{{ row.name }}</dt><dd>{{ number(row.count) }}<small>次</small></dd>
@@ -205,8 +198,8 @@ onMounted(load)
       <section class="overview-panel agent-panel" aria-label="Agent 运行对比">
         <div class="chart-heading"><h2>Agent 运行对比</h2><span class="trend-period">全部历史任务</span></div>
         <p v-if="namesUnavailable" class="names-unavailable">Agent 名称未能加载，已显示有统计记录的 Agent 标识。刷新可重试。</p>
-        <div class="agent-legend" aria-label="任务结果图例"><span v-for="segment in segments" :key="segment.key"><i :style="{ background: segment.color }" />{{ segment.name }}</span><span><i class="legend-active" />进行中</span></div>
-        <p v-if="!agentRows.length" class="chart-empty">暂无 Agent 记录，配置 Agent 并受理任务后可查看运行对比。</p>
+        <div v-if="agentRows.length" class="agent-legend" aria-label="任务结果图例"><span v-for="segment in segments" :key="segment.key"><i :style="{ background: segment.color }" />{{ segment.name }}</span><span><i class="legend-active" />进行中</span></div>
+        <p v-if="!agentRows.length" class="chart-empty">暂无数据</p>
         <article v-for="agent in agentRows" :key="agent.id" :data-agent-id="agent.id" class="agent-row">
           <div class="agent-identity"><strong>{{ agent.name }}</strong><span v-if="agent.kind">{{ agent.kind }} Agent</span><small v-else>{{ agent.id }}</small></div>
           <template v-if="agent.usage">
@@ -216,8 +209,7 @@ onMounted(load)
                 <span v-for="segment in segments" :key="segment.key" :style="{ width: share(agent.usage[segment.key], agent.usage.task_count) + '%', background: segment.color }" />
                 <span class="legend-active" :style="{ width: share(activeCount(agent.usage), agent.usage.task_count) + '%' }" />
               </div>
-              <p v-if="agent.usage.task_count === 0" class="agent-result">暂无任务</p>
-              <p v-else class="agent-result">成功 {{ number(agent.usage.succeeded_count) }} · 失败 {{ number(agent.usage.failed_count) }} · 人工关闭 {{ number(agent.usage.manually_closed_count) }} · 进行中 {{ number(activeCount(agent.usage)) }}</p>
+              <p v-if="agent.usage.task_count" class="agent-result">成功 {{ number(agent.usage.succeeded_count) }} · 失败 {{ number(agent.usage.failed_count) }} · 人工关闭 {{ number(agent.usage.manually_closed_count) }} · 进行中 {{ number(activeCount(agent.usage)) }}</p>
             </div>
             <dl class="agent-values">
               <div><dt>成功率</dt><dd :class="{ 'value-no-sample': agent.usage.success_rate == null }">{{ rate(agent.usage.success_rate) }}</dd></div>
@@ -226,7 +218,7 @@ onMounted(load)
               <div><dt>累计释放</dt><dd>{{ number(agent.usage.credits_released) }}</dd></div>
             </dl>
           </template>
-          <p v-else class="chart-empty">暂未提供此 Agent 的统计。</p>
+          <p v-else class="chart-empty">暂无数据</p>
         </article>
       </section>
 
@@ -261,8 +253,6 @@ onMounted(load)
 .overview-metrics .metric-no-sample { font-size:14px; }
 .overview-metrics small { margin-left:4px; font-size:12px; font-weight:400; }
 .metric-note { flex-basis:100%; color:var(--color-muted); font-size:12px; }
-.overview-empty { padding:12px 16px; background:var(--color-selected); border-radius:12px; }
-.overview-empty p { margin:4px 0 0; font-size:13px; }
 .overview-charts { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(200px,.65fr); gap:14px; align-items:stretch; }
 .overview-panel { min-width:0; padding:14px 16px; border:1px solid var(--color-border); border-radius:12px; background:var(--color-panel); }
 .chart-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px; min-height:32px; }

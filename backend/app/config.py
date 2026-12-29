@@ -1,11 +1,12 @@
-"""Environment configuration. No production policy or credential defaults."""
+"""Explicit settings and protected local file configuration."""
 
+import json
 from pathlib import Path
-from typing import Literal
+from typing import Literal, get_origin
 from uuid import UUID
 
-from pydantic import Field, SecretStr, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from dotenv import dotenv_values
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, SecretStr, model_validator
 
 from app.agents.model_configs import TextModelService
 from app.agents.text import TextAgentProfile
@@ -14,8 +15,10 @@ from app.tasks.schemas import GenerationEstimate
 RUNTIME_ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
 
 
-class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="APP_", extra="forbid", hide_input_in_errors=True)
+class Settings(BaseModel):
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+    # Loaded from a protected file only. Never accepted as an environment setting.
+    _production_payment_key: SecretStr | None = PrivateAttr(default=None)
 
     mode: Literal["mock", "staging", "production"] = "mock"
     test_only: bool = True
@@ -38,7 +41,7 @@ class Settings(BaseSettings):
     redis_url: SecretStr | None = None
     # Read-only compatibility for legacy task snapshots; new text routing uses the DB.
     text_agent_profiles: dict[str, TextAgentProfile] = {}
-    # Accept legacy environments during upgrade; admin management reads only the DB connection.
+    # Legacy callers only. The runtime file cannot supply model service credentials.
     text_model_service: TextModelService | None = None
     text_service_encryption_key: SecretStr | None = Field(default=None, repr=False)
     # Deployment-owned capacity, synchronized with textAgent's per-client limit.
@@ -66,10 +69,24 @@ class Settings(BaseSettings):
 
 
 def load_runtime_settings() -> Settings:
-    """API/CLI configuration; environment overrides the optional local file.
-
-    Resolve against the backend directory so API and migrations share a file
-    regardless of the working directory. Plain Settings stays file-independent
-    for tests and tools that supply their own isolated configuration.
-    """
-    return Settings(_env_file=RUNTIME_ENV_FILE, _env_file_encoding="utf-8")
+    """Read the same literal file for the API, workers and maintenance commands."""
+    values = {}
+    # Retain the deployed APP_* file format without importing or expanding shell values.
+    fields = {
+        f"APP_{name.upper()}": name
+        for name in Settings.model_fields
+        if name not in {"text_agent_profiles", "text_model_service"}
+    }
+    for key, raw in dotenv_values(
+        RUNTIME_ENV_FILE, interpolate=False, encoding="utf-8-sig"
+    ).items():
+        name = fields.get(key.upper())
+        if name is None or name in values or raw is None:
+            raise ValueError("Unknown, duplicate or incomplete runtime setting")
+        if get_origin(Settings.model_fields[name].annotation) in (list, dict):
+            try:
+                raw = json.loads(raw)
+            except ValueError:
+                raise ValueError(f"Invalid JSON for {key}") from None
+        values[name] = raw
+    return Settings.model_validate(values)

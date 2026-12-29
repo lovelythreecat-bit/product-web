@@ -56,10 +56,10 @@ it('shows a confirmed empty draft without waiting for the event stream to open',
   const wrapper = render(); await flushPromises()
   expect(wrapper.find('.results-skeleton').exists()).toBe(true)
   stream.initialReadComplete.value = true; await flushPromises()
-  expect(wrapper.find('.creation-empty').exists()).toBe(true)
+  expect(wrapper.get('.creation-empty').text()).toBe('暂无数据')
   expect(wrapper.find('.results-skeleton').exists()).toBe(false)
   stream.connectionState.value = 'recovering'; await flushPromises()
-  expect(wrapper.find('.creation-empty').exists()).toBe(true)
+  expect(wrapper.get('.creation-empty').text()).toBe('暂无数据')
 })
 
 it('refreshes credits on settlement changes rather than every task progress update', async () => {

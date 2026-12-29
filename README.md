@@ -57,7 +57,7 @@
 
 平台负责账户、权限、任务、作品和积分；三个独立 Agent 服务负责生成。已受理任务保留原输入与费用快照，完整成果保存后结算，刷新页面继续读取原任务。
 
-> **当前阶段：本地开发与专项验证。** 文案、图片、视频已有 HTTP 接入及各自的验证记录；具体环境的可用能力取决于服务连接、模型和业务配置。首版充值为说明页，尚未接入真实支付；本仓库不代表完整首版或生产验收通过。
+> **当前阶段为本地开发与专项验证。** 文案、图片、视频已有 HTTP 接入及各自的验证记录。[支付宝电脑网站充值](docs/alipay-desktop.md)及管理员开关在 0039 发布时保持关闭。0041 的配置入库改动尚未部署。开放前仍需确认应用审核结果、正式环境配置和支付到账验收。具体能力取决于服务连接、模型和业务配置。
 
 ## 本地启动
 
@@ -87,7 +87,9 @@ if (-not (Test-Path backend/.env)) {
 }
 ```
 
-编辑 `backend/.env` 中的本地数据库、Redis 和 `APP_STORAGE_ROOT`，并创建该配置指定的绝对存储目录。API、Alembic 与 Worker 自动读取这份文件；环境变量优先。`backend/.env` 与本地数据不提交 Git，`TEST_DATABASE_URL` 必须指向独立测试库。
+新克隆执行 `git config --local core.hooksPath .githooks` 启用提交前检查。可运行 `python scripts/check_secrets.py --worktree` 检查待提交的工作区文件。检查只报告路径和规则名称，仍需人工复核实际差异。
+
+编辑 `backend/.env` 中的本地数据库、Redis 和 `APP_STORAGE_ROOT`，并创建该配置指定的绝对存储目录。API、Alembic 与 Worker 自动读取这份文件；进程环境变量不会覆盖文件值。`backend/.env` 与本地数据不提交 Git。需要集成或浏览器验证时，单独复制 `infra/env.example` 到 `backend/.env.test` 并确认只连接隔离测试库。
 
 确认连接目标为本地开发库后，首次启动或新增迁移时执行：
 
@@ -111,7 +113,7 @@ uv run --frozen --project backend alembic -c backend/alembic.ini upgrade head
 pnpm --dir frontend dev
 ```
 
-打开 [http://127.0.0.1:15173](http://127.0.0.1:15173)。Vite 将 `/api` 代理到 `127.0.0.1:18000`，可通过 `API_PROXY_TARGET` 调整；不要把秘密放入 `VITE_*`。
+打开 [http://127.0.0.1:15173](http://127.0.0.1:15173)。Vite 将 `/api` 代理到 `127.0.0.1:18000`。本地代理在 `frontend/vite.config.ts` 中配置，请勿向前端传入凭据。
 
 <details>
 <summary>仅启动 Web API，以及健康检查</summary>
@@ -133,7 +135,7 @@ uv run --frozen --project backend uvicorn app.main:application --factory --app-d
 
 ### 4. 配置生成能力
 
-在后台 **Agent 配置** 中设置文本、图片、视频服务连接及各自模型；在 **参数配置** 中设置创作价格。模型供应商密钥由各自 Agent 管理，平台服务密钥由后端加密保存。部署前配置持久的加密主密钥，详见[环境示例](backend/.env.example)和[服务连接说明](docs/verification/text-service-connection-2026-10-15.md)。
+在后台 **Agent 配置** 中设置文本、图片、视频服务连接及各自模型；在 **参数配置** 中设置创作价格。模型供应商密钥由各自 Agent 管理，平台服务密钥由后端加密保存。新库首次启动自动生成独立主密钥。迁移已有连接请保留原密钥，参见[密钥保管与升级](docs/alipay-desktop.md#密钥保管与升级)。
 
 **服务启动不等于业务已开放。** 空库还需配置注册、生成等业务政策；保存模型不自动启用生成。身份 Cookie 使用 Secure，写操作校验 Origin 与 CSRF；部署需 HTTPS 同源代理及精确的 `APP_AUTH_ORIGINS`。本机 loopback 配置、测试积分和 TEST_ONLY 数据不能直接用作生产默认。
 
@@ -155,7 +157,7 @@ Vue 3 / TypeScript / Element Plus
 | [`frontend/`](frontend) | Vue 3、TypeScript、Vite、Element Plus；[页面路由](frontend/src/router.ts)与[前端说明](frontend/README.md) |
 | [`backend/`](backend) | Python 3.12、FastAPI、SQLAlchemy、Alembic；[API 入口](backend/app/main.py)、[Agent 适配](backend/app/agents)、[数据库迁移](backend/migrations/versions) |
 | [`contracts/`](contracts) | [OpenAPI](contracts/openapi.json)、[Agent 协议](contracts/agents)与[政策边界](contracts/policies/README.md) |
-| [`infra/`](infra) | [开发 Compose](infra/compose.dev.yaml)、[环境示例](infra/env.example)、[运维手册](infra/runbooks) |
+| [`infra/`](infra) | [开发 Compose](infra/compose.dev.yaml)、[隔离验证配置模板](infra/env.example)、[运维手册](infra/runbooks) |
 | [`docs/`](docs) | 需求、设计、实施计划与专项验证记录 |
 | [`standalone/`](standalone/README.md) | 当前独立首页 V4；旧 V3 与交付包归入 archive |
 | [`output/`](output/README.md) | 原始交付素材、历史验证截图与导出包 |

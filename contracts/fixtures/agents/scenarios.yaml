@@ -6,9 +6,9 @@ purpose: Deterministic upstream boundary and recovery testing, never confirmatio
 startup:
   script: backend/app/agents/mock_server.py
   dependencies: Python standard library only; Compose mounts this file alone
-  required_env: {APP_MODE: mock, APP_TEST_ONLY: 'true'}
-  optional_env: {MOCK_HOST: '0.0.0.0', MOCK_PORT: '8081'}
-  ephemeral_test: Set MOCK_HOST=127.0.0.1 and MOCK_PORT=0; stdout announces the actual port as JSON.
+  required_args: ["--mode", "mock", "--test-only"]
+  optional_args: ["--host", "127.0.0.1", "--port", "8081"]
+  ephemeral_test: Pass --port 0 to use a free loopback port. stdout announces the port as JSON.
   lifetime: In-memory process lifetime only; restart clears scenarios, intents, counts and proofs.
   shutdown: SIGTERM or KeyboardInterrupt closes listening server; test harness must stop its own process.
 limits:

@@ -24,7 +24,17 @@ class QuickDraft(DTO):
     image_outputs: list[ImageOutput] = Field(default_factory=list, max_length=3)
     image_instruction: str = Field(default="", max_length=10000)
     video_first_frame_file_id: str = Field(default="", max_length=36)
+    video_duration_seconds: int = Field(default=5, strict=True, ge=1, le=30)
     video_instruction: str = Field(default="", max_length=10000)
+
+    @field_validator("video_duration_seconds")
+    @classmethod
+    def supported_duration(cls, value):
+        from app.catalog.parameters import VIDEO_PRICE_FIELDS
+
+        if value not in VIDEO_PRICE_FIELDS:
+            raise ValueError("Unsupported video duration")
+        return value
 
     @field_validator("copy_types")
     @classmethod

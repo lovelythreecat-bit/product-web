@@ -11,14 +11,13 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from threading import Event
 from uuid import uuid4
 
-from redis import Redis
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 
 from app.agents.registry import AgentRegistry
 from app.agents.upstream import UpstreamService
 from app.config import load_runtime_settings
-from app.db import create_db_engine
+from app.db import create_db_engine, create_redis_client
 from app.dispatch.consumer import TaskConsumer
 from app.dispatch.outbox import OutboxDispatcher
 from app.dispatch.recovery import RecoveryScheduler
@@ -66,7 +65,7 @@ def compose_worker(
     # No private persistent root means saving stays due; never claim a saved result.
     return Worker(
         OutboxDispatcher(factory, redis, stream, task_ids=task_ids),
-        RecoveryScheduler(factory, task_ids=task_ids),
+        RecoveryScheduler(factory, task_ids=task_ids, mode=registry.mode),
         TaskConsumer(factory, redis, stream, group, worker_id, handlers=handlers),
         InvestigationService(factory, upstream=service, mode=registry.mode),
     )
@@ -139,10 +138,11 @@ def main(argv=None):
         parser.error("Restored storage remains isolated; worker startup refused")
     if settings.database_url is None or settings.redis_url is None:
         parser.error("APP_DATABASE_URL and APP_REDIS_URL are required")
+    from app.credentials import prepare_credentials
+
     engine = create_db_engine(settings)
-    redis = Redis.from_url(
-        settings.redis_url.get_secret_value(), socket_timeout=3, socket_connect_timeout=3
-    )
+    prepare_credentials(settings, engine)
+    redis = create_redis_client(settings)
     factory = sessionmaker(engine, expire_on_commit=False)
     from app.storage.local_store import LocalStore
 

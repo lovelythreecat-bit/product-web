@@ -43,3 +43,17 @@ playwright-report/
 Thumbs.db
 .DS_Store
 *.log
+
+# Private merchant configuration, archived exports and local verification data
+.feima-keys/
+*.p12
+*.pfx
+*.sql.gz
+*.dump
+**/private-config/
+**/alipay-private*.json
+**/alipay-profile*.json
+/newPage.zip/
+/standalone/feima-home-v4/*.zip
+/standalone/archive/packages/feima-home-v4-linked.zip
+/output/architecture-2026-11-09/

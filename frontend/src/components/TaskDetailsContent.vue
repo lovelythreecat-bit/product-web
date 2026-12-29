@@ -42,10 +42,10 @@ const parameters = computed(() => Object.entries(props.detail.input.parameters |
       <p class="detail-instruction">{{ detail.input.instruction || '按商品资料生成' }}</p>
       <h4>商品资料</h4>
       <dl v-if="products.length" class="snapshot-fields"><div v-for="entry in products" :key="entry.key"><dt>{{ entry.label }}</dt><dd>{{ entry.value }}</dd></div></dl>
-      <p v-else class="detail-empty">本次未填写商品资料</p>
+      <p v-else class="detail-empty">暂无数据</p>
       <template v-if="materials.length"><h4>参考素材 <span>{{ materials.length }} 张</span></h4><div class="detail-materials"><figure v-for="(material, index) in materials" :key="material.file_id"><img :src="fileContentUrl(material.file_id)" :alt="'提交时的商品参考图 ' + (index + 1)" loading="lazy" /><figcaption>商品参考图 {{ index + 1 }}<span v-if="material.file_id === detail.input.parameters?.first_frame_file_id">视频首帧</span></figcaption></figure></div></template>
     </section>
-    <section class="detail-section" aria-label="生成设置"><h3>生成设置</h3><dl v-if="parameters.length" class="snapshot-fields"><div v-for="entry in parameters" :key="entry.key"><dt>{{ entry.label }}</dt><dd>{{ entry.value }}</dd></div></dl><p v-else class="detail-empty">本次未单独指定生成设置</p></section>
+    <section class="detail-section" aria-label="生成设置"><h3>生成设置</h3><dl v-if="parameters.length" class="snapshot-fields"><div v-for="entry in parameters" :key="entry.key"><dt>{{ entry.label }}</dt><dd>{{ entry.value }}</dd></div></dl><p v-else class="detail-empty">暂无数据</p></section>
   </div>
 </template>
 <style scoped>

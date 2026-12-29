@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { fillCaptcha } from './workspace-support'
 
 test('dialog keyboard isolation, cancel-first, rapid reopen, drawer scroll and focus restore',async({page},info)=>{
  await page.goto('/tests/fixtures/overlays.html')
@@ -49,12 +50,15 @@ test('six routes keep authenticated navigation and responsive V2 layout',async({
  await page.getByLabel('账号',{exact:true}).fill('TEST_ONLY_nav_'+crypto.randomUUID().slice(0,8))
  await page.getByLabel('密码',{exact:true}).fill('TEST_ONLY_navigation_password')
  await page.getByLabel('确认密码',{exact:true}).fill('TEST_ONLY_navigation_password')
+ await fillCaptcha(page)
  await page.getByRole('button',{name:'创建账号',exact:true}).click()
- await expect(page).toHaveURL(/\/workspace$/)
+ await expect(page).toHaveURL(/\/workspace\/quick$/)
  for(const path of ['/workspace','/workspace/TEST_ONLY','/works','/account','/recharge']){
   await page.goto(path)
-  if(path.startsWith('/workspace')||path==='/works') await expect(page.getByRole('heading',{name:path==='/works'?'我的作品':'创作工作台',exact:true})).toBeVisible()
-  else await expect(page.getByRole('heading',{name:path==='/account'?'个人中心':'充值积分',exact:true})).toBeVisible()
+  if(path==='/workspace/TEST_ONLY') await expect(page.getByRole('region',{name:'创作配置'})).toBeVisible()
+  else if(path==='/works') await expect(page.getByRole('region',{name:'我的作品',exact:true})).toBeVisible()
+  else if(path==='/workspace') await expect(page.getByRole('heading',{name:'快速生成',exact:true})).toBeVisible()
+  else await expect(page.getByRole('heading',{name:path==='/account'?'积分账户':'充值积分',exact:true})).toBeVisible()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
  }
  await page.goto('/workspace')

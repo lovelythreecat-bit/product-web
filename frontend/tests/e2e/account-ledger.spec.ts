@@ -1,11 +1,13 @@
+import { runtimeDirectory } from './runtime-directory'
 import { expect, test } from '@playwright/test'
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
+import { fillCaptcha } from './workspace-support'
 
 test('UI ledger follows stable server cursor across new entries and opens owner task source', async ({ page, browser }, info) => {
   test.setTimeout(120000)
-  const root = process.env.BROWSER_RUNTIME_DIR!
+  const root = runtimeDirectory()
   const meta = JSON.parse(await readFile(resolve(root, 'metadata.json'), 'utf8'))
   const control = JSON.parse(await readFile(resolve(root, 'control.json'), 'utf8'))
   const command = async (path: string, body: object) => {
@@ -16,6 +18,7 @@ test('UI ledger follows stable server cursor across new entries and opens owner 
   await page.getByLabel('账号', { exact: true }).fill(meta.account_prefix + 'ledger_' + randomUUID().slice(0, 8))
   await page.getByLabel('密码', { exact: true }).fill('TEST_ONLY_ledger_password')
   await page.getByLabel('确认密码', { exact: true }).fill('TEST_ONLY_ledger_password')
+  await fillCaptcha(page)
   await page.getByRole('button', { name: '创建账号', exact: true }).click()
   await expect(page).toHaveURL(/\/workspace$/)
   const setup = await page.evaluate(async meta => {
@@ -66,6 +69,7 @@ test('UI ledger follows stable server cursor across new entries and opens owner 
   await outsider.getByLabel('账号', { exact: true }).fill(meta.account_prefix + 'other_' + randomUUID().slice(0, 8))
   await outsider.getByLabel('密码', { exact: true }).fill('TEST_ONLY_other_password')
   await outsider.getByLabel('确认密码', { exact: true }).fill('TEST_ONLY_other_password')
+  await fillCaptcha(outsider)
   await outsider.getByRole('button', { name: '创建账号', exact: true }).click()
   await expect(outsider).toHaveURL(/\/workspace$/)
   const denied = await outsider.evaluate(async id => { localStorage.setItem('role', 'admin'); return (await fetch('/api/v1/tasks/' + id)).status }, ids[0])

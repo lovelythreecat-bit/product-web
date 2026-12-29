@@ -8,14 +8,16 @@
 
 `D12_APPROVAL_FILE` 是受保护且只读挂载的 JSON，字段为 `approved:true`、真实 `approval_ref`、`release_root`、`persistent_root`、`environment`、`rpo`、`rto`、`backup_schedule`、`monitoring_ref`。它是运维批准证据的入口，不是自动审批系统；禁止为绕过门禁编造 true 或引用。运行入口验证该文档及独立路径，缺少则拒绝启动。
 
-另需显式 `STAGING_PROJECT`、`STAGING_HTTP_PORT`、`WORKER_STREAM`、`APP_CONFIG_FILE`、`MYSQL_CONFIG_FILE`。env 文件由既有秘密管理交付，不提交源码、不打印 compose 展开配置。应用配置使用 `APP_DATABASE_URL`、`APP_REDIS_URL` 和经确认的策略版本；Compose 固定 staging/test_only=false，数据库和 Redis 无宿主端口。Redis 仅为唤醒提示，持久 Outbox 和任务事实在 MySQL。
+在受保护的独立目录准备 UTF-8 JSON 部署清单。必填字段为 `RELEASE_ROOT`、`PERSISTENT_ROOT`、`APP_IMAGE`、`NGINX_IMAGE`、`D12_APPROVAL_FILE`、`STAGING_PROJECT`、整数 `STAGING_HTTP_PORT`、`WORKER_STREAM` 和 `APP_CONFIG_FILE`。清单只含路径和部署标识，不含凭据。文件路径使用部署宿主机绝对路径，镜像固定到 sha256 摘要。清单及生成文件保存在仓库外或被忽略的 `.local-data/` 下。
+
+`APP_CONFIG_FILE` 单独只读挂载为容器内的 `/app/backend/.env`，按字面读取，不展开环境变量。文件明确指定 `APP_MODE=staging`、`APP_TEST_ONLY=false`、`APP_STORAGE_ROOT=/persistent/storage`、`APP_STORAGE_PERSISTENT=true`，另外提供隔离的数据库、Redis 连接和经批准的策略版本。模型服务与支付配置由数据库维护，主密钥目录单独挂载。MySQL 使用已独立初始化的持久数据目录。数据库与 Redis 均无宿主端口。
 
 ## 批准后的流程（本步未执行）
 
-1. 在独立环境预置目录、文件权限、env、D12 文档和已审核镜像。部署入口只监听本机；TLS、上传限制和公网入口尚待 D12/D07 确认。nginx 的 1 MiB 是未开放阶段的保守技术限制，不是产品上传政策。
-2. 使用 `docker compose -f infra/compose.staging.yaml --profile approved-staging config --quiet` 做语法检查。不要将完整配置输出到日志。经批准后先启动 mysql/redis；用显式迁移作业核对实际 head `0021_site_content`，再启动 api/worker/nginx。不要把迁移挂到每次应用启动。
+1. 在独立环境预置目录、文件权限、受限配置、D12 文档和已审核镜像。部署入口只监听本机；TLS、上传限制和公网入口尚待 D12/D07 确认。nginx 的 1 MiB 是未开放阶段的保守技术限制，不是产品上传政策。
+2. 运行 `python infra/scripts/render_staging.py <部署清单路径> <新建的本地 YAML 路径>` 生成只含挂载路径的配置，再使用 `docker compose -f <本地 YAML 路径> --profile approved-staging config --quiet` 做语法检查。不要将完整配置输出到日志。经批准后先启动 mysql/redis；用显式迁移作业核对当前发布版本的迁移头，再启动 api/worker/nginx。不要把迁移挂到每次应用启动。
 3. 数据库迁移在受控作业中运行 `alembic current`、`alembic upgrade head`，必须先比较发布兼容性与已验证备份；此手册不授权在共享服务执行。Compose 应用 entrypoint 可用于受控单次作业，但不可为恢复环境解除隔离标记。
-4. 在操作者宿主使用 backend 虚拟环境 Python 运行 `infra/scripts/smoke.py --base-url <approved-origin>`，只做 live/ready GET。运行 `reconcile.py --storage-root <absolute-root> --thresholds <approved-json>`，凭据通过专门只读 `OPS_DATABASE_URL` 注入。
+4. 在操作者宿主使用 backend 虚拟环境 Python 运行 `infra/scripts/smoke.py --base-url <approved-origin>`，只做 live/ready GET。运行 `reconcile.py --storage-root <absolute-root> --thresholds <approved-json> --database-url-file <受限文件绝对路径>`，文件仅含一行专用只读数据库连接串。
 
 nginx 不挂载 storage，所有下载/案例副本只能经过 API 实时权限及 DB 状态验证，API 禁止缓存。不得新增 alias、静态副本路由、CDN 缓存或 X-Accel-Redirect。恢复目录带 `.restore-isolated.json` 时 API 返回 503，worker 和部署入口拒绝启动；不得作为发布目录直接使用。
 

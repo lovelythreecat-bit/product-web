@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AdminListTools from './AdminListTools.vue'
 import { onMounted, ref } from 'vue'
 import { ElTable, ElTableColumn } from 'element-plus/es/components/table/index'
 import UiButton from '../../components/ui/UiButton.vue'
@@ -110,13 +111,13 @@ const LedgerColumn=ElTableColumn<Schema<'LedgerEntryView'>>
   <p v-if="error" class="field-error" role="alert">{{ error }}</p><p v-if="notice" role="status">{{ notice }}</p>
   <p v-if="pending" class="pending-adjustment" role="status">有一笔积分调整待确认：{{ pending.body.delta > 0 ? '+' : '' }}{{ pending.body.delta }} 积分 · {{ pending.body.reason }}<UiButton class="button" :disabled="busy" @click="sendAdjustment">重试原积分调整</UiButton></p>
   <section class="panel admin-list-panel" aria-label="用户管理列表">
-   <form class="admin-filters" @submit.prevent="load(1,true)">
+   <AdminListTools label="筛选用户"><form class="admin-filters" @submit.prevent="load(1,true)">
     <label for="admin-user-keyword">账号 / 昵称 / 店铺<UiInput id="admin-user-keyword" v-model="keyword" maxlength="128" placeholder="输入关键词" /></label>
     <label>账户状态<UiSelect v-model="status"><option value="">全部</option><option value="active">正常</option><option value="disabled">已停用</option></UiSelect></label>
     <UiButton class="button primary" :disabled="busy">查询</UiButton><UiButton type="button" class="button" :disabled="busy" @click="clear">清空</UiButton>
-   </form>
+   </form></AdminListTools>
    <div class="admin-table admin-list-table" role="region" aria-label="用户列表" :aria-busy="busy">
-    <ElTable :data="users" row-key="id" height="100%" class="ui-data-table" empty-text="暂无匹配用户" border>
+    <ElTable :data="users" row-key="id" height="100%" class="ui-data-table" :empty-text="busy ? '正在读取用户…' : '暂无数据'" border>
      <UserColumn label="账号" :min-width="150" prop="account_normalized" />
      <UserColumn label="昵称" :min-width="120"><template #default="{row}">{{ row.nickname || '未填写' }}</template></UserColumn>
      <UserColumn label="店铺" :min-width="150"><template #default="{row}">{{ row.shop_name || '未填写' }}</template></UserColumn>
@@ -130,7 +131,7 @@ const LedgerColumn=ElTableColumn<Schema<'LedgerEntryView'>>
    </div>
    <UiPagination class="admin-pagination" :page="page" :total="total" :disabled="busy" @change="load" />
   </section>
-  <AppDrawer v-model:open="detailOpen" title="用户信息" purpose="read"><dl v-if="selected" class="detail-list"><dt>账号</dt><dd>{{ selected.account_normalized }}</dd><dt>昵称</dt><dd>{{ selected.nickname || '未填写' }}</dd><dt>店铺名称</dt><dd>{{ selected.shop_name || '未填写' }}</dd><dt>商品分类</dt><dd>{{ selected.category || '未填写' }}</dd><dt>联系邮箱</dt><dd>{{ selected.email || '未填写' }}</dd><dt>联系电话</dt><dd>{{ selected.phone || '未填写' }}</dd><dt>角色</dt><dd>{{ selected.role==='admin'?'管理员':'普通用户' }}</dd><dt>账户状态</dt><dd>{{ selected.status==='active'?'正常':'停用' }}</dd><dt>注册时间</dt><dd>{{ date(selected.created_at) }}</dd><dt>最近登录</dt><dd>{{ selected.last_login_at?date(selected.last_login_at):'暂无登录记录' }}</dd></dl></AppDrawer>
+  <AppDrawer v-model:open="detailOpen" title="用户信息" purpose="read"><dl v-if="selected" class="detail-list"><dt>账号</dt><dd>{{ selected.account_normalized }}</dd><dt>昵称</dt><dd>{{ selected.nickname || '未填写' }}</dd><dt>店铺名称</dt><dd>{{ selected.shop_name || '未填写' }}</dd><dt>商品分类</dt><dd>{{ selected.category || '未填写' }}</dd><dt>联系邮箱</dt><dd>{{ selected.email || '未填写' }}</dd><dt>联系电话</dt><dd>{{ selected.phone || '未填写' }}</dd><dt>角色</dt><dd>{{ selected.role==='admin'?'管理员':'普通用户' }}</dd><dt>账户状态</dt><dd>{{ selected.status==='active'?'正常':'停用' }}</dd><dt>注册时间</dt><dd>{{ date(selected.created_at) }}</dd><dt>最近登录</dt><dd>{{ selected.last_login_at?date(selected.last_login_at):'暂无数据' }}</dd></dl></AppDrawer>
   <AppDrawer v-model:open="editOpen" title="编辑用户" purpose="edit"><form v-if="edit" id="admin-user-edit" class="form-stack" @submit.prevent="saveEdit">
    <label>账号<UiInput v-model="edit.account" required minlength="3" maxlength="64" data-initial-focus /></label><label>昵称<UiInput v-model="edit.nickname" required maxlength="80" /></label><label>店铺名称（选填）<UiInput v-model="edit.shop_name" maxlength="80" /></label><label>商品分类（选填）<UiInput v-model="edit.category" maxlength="80" /></label><label>联系电话（选填）<UiInput v-model="edit.phone" maxlength="40" /></label><label>联系邮箱（选填）<UiInput v-model="edit.email" type="email" maxlength="120" /></label><label>角色<UiSelect v-model="edit.role" :disabled="selected?.role==='admin'"><option value="user">普通用户</option><option value="admin">管理员</option></UiSelect></label><label>账户状态<UiSelect v-model="edit.status" :disabled="selected?.role==='admin'"><option value="active">正常</option><option value="disabled">停用</option></UiSelect></label><label>操作原因<UiInput v-model="edit.reason" required maxlength="500" /></label><p>保存后将退出该用户的原登录；正在处理的任务和冻结积分继续保留。</p><p v-if="error" class="field-error" role="alert">{{ error }}</p>
   </form><template #actions><UiButton class="button primary" form="admin-user-edit" :disabled="busy">保存</UiButton></template></AppDrawer>
@@ -139,8 +140,11 @@ const LedgerColumn=ElTableColumn<Schema<'LedgerEntryView'>>
   <AppDrawer v-model:open="adjustOpen" title="积分调整" purpose="edit"><form id="admin-user-adjustment" class="form-stack" @submit.prevent="confirmAdjustment"><p>{{ selected?.account_normalized }} · 可用 {{ selected?.available }} · 冻结 {{ selected?.frozen }}</p><label>调整积分<UiInput v-model="delta" type="number" step="1" required data-initial-focus /></label><p>增加填正数，减少填负数；仅调整可用积分，冻结积分保持不变。</p><label>调整原因<UiInput v-model="reason" required maxlength="500" /></label><p v-if="error" class="field-error" role="alert">{{ error }}</p></form><template #actions><UiButton class="button primary" form="admin-user-adjustment" :disabled="busy || !!pending">继续</UiButton></template></AppDrawer>
   <AppDialog v-model:open="confirmOpen" title="确认积分调整" purpose="charge"><p>为 {{ selected?.account_normalized }} {{ Number(delta)>0?'增加':'减少' }} {{ Math.abs(Number(delta)) }} 积分。</p><p>{{ reason }}</p><p v-if="error" class="field-error" role="alert">{{ error }}</p><template #actions><UiButton class="button primary" :disabled="busy" @click="sendAdjustment">确认调整</UiButton></template></AppDialog>
   <AppDialog v-model:open="ledgerOpen" :title="'积分流水 · '+(ledgerUser?.account_normalized || '')" purpose="read" class="user-ledger-dialog">
-   <div class="user-ledger-content"><p v-if="error" class="field-error" role="alert">{{ error }}</p><div class="user-ledger-table"><ElTable :data="ledger" row-key="ledger_id" height="100%" empty-text="暂无积分流水" class="ui-data-table" border>
-    <LedgerColumn label="时间" :min-width="170"><template #default="{row}">{{ date(row.created_at) }}</template></LedgerColumn><LedgerColumn label="类型" :min-width="110"><template #default="{row}">{{ ledgerKinds[row.kind] || row.kind }}</template></LedgerColumn><LedgerColumn label="积分" :min-width="85"><template #default="{row}">{{ ['admin_deduct','freeze','consume'].includes(row.kind)?'-':'+' }}{{ row.amount }}</template></LedgerColumn><LedgerColumn label="变更后可用 / 冻结" :min-width="150"><template #default="{row}">{{ row.balances_after.available }} / {{ row.balances_after.frozen }}</template></LedgerColumn><LedgerColumn label="原因" :min-width="180" prop="reason" />
+   <div class="user-ledger-content"><p v-if="error" class="field-error" role="alert">{{ error }}</p><div class="user-ledger-table"><ElTable :data="ledger" row-key="ledger_id" height="100%" :empty-text="busy ? '正在读取积分流水…' : '暂无数据'" class="ui-data-table" border>
+    <LedgerColumn label="时间" :min-width="170"><template #default="{row}">{{ date(row.created_at) }}</template></LedgerColumn><LedgerColumn label="类型" :min-width="110"><template #default="{row}">{{ ledgerKinds[row.kind] || row.kind }}</template></LedgerColumn><LedgerColumn label="积分" :min-width="85"><template #default="{row}">{{ ['admin_deduct','freeze','consume'].includes(row.kind)?'-':'+' }}{{ row.amount }}</template></LedgerColumn>
+    <LedgerColumn label="变更后可用积分" :min-width="130" align="right" prop="balances_after.available" />
+    <LedgerColumn label="变更后冻结积分" :min-width="130" align="right" prop="balances_after.frozen" />
+    <LedgerColumn label="原因" :min-width="180" prop="reason" />
    </ElTable></div></div><template #actions><UiPagination :page="ledgerPage" :total="ledgerTotal" :disabled="busy" label="用户积分流水分页" @change="loadLedger" /></template>
   </AppDialog>
  </div>

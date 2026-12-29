@@ -28,8 +28,8 @@ const needsModelKey=computed(()=>!savedModel.value?.has_api_key || !savedModel.v
   savedModel.value.adapter!==modelDraft.value.adapter || savedModel.value.base_url!==modelDraft.value.base_url.trim().replace(/\/$/,''))
 const needsServiceKey=computed(()=>!connection.value?.has_service_key || connectionDraft.value.base_url.replace(/\/$/,'')!==connection.value.base_url)
 const providerHint=computed(()=>modelDraft.value.adapter==='wan'
-  ?'地址填到业务空间的 /api/v1，例如 https://llm-xxx.cn-beijing.maas.aliyuncs.com/api/v1；模型名例如 wan2.2-i2v-flash 或 wan3.0-video。'
-  :'地址例如 https://ark.cn-beijing.volces.com/api/v3；模型名或推理接入点从方舟控制台复制。')
+  ?'填写百炼业务空间的 API 地址，保留 /api/v1 路径，并使用已开通的模型名称。'
+  :'填写方舟 API 地址，保留 /api/v3 路径，并从控制台复制模型名或推理接入点。')
 const title=computed(()=>open.value==='connection'?'配置视频服务连接':open.value==='sound'?'视频声音设置':'配置'+(activeRole.value?.label??''))
 function clearKeys(){connectionDraft.value.service_key='';connectionDraft.value.management_key='';modelDraft.value.api_key=''}
 function close(value:boolean){if(!value&&!busy.value){open.value=null;clearKeys()}}
@@ -92,7 +92,7 @@ onMounted(initialize)
     <div class="section-heading"><div><h2>视频模型配置</h2><p class="field-hint">按实际用途配置，保存后自动接入对应环节。</p></div><div class="settings-actions"><UiButton type="button" class="button" :disabled="!connection?.has_service_key" :aria-disabled="busy||!connection?.has_service_key" @click="configureSound">声音设置</UiButton><UiButton type="button" class="button" :disabled="!connection?.has_service_key" :aria-disabled="busy||!connection?.has_service_key" @click="!busy&&(runtime=true)">运行设置</UiButton></div></div>
     <p v-if="busy&&!open" role="status">正在读取配置…</p>
     <p v-if="notice" role="status">{{ notice }}</p>
-    <p v-if="runtimeSummary?.mode" class="field-hint">当前出片方式：{{ runtimeSummary.mode==='real'?'真实模型':'替身测试' }} · 默认成片 {{ runtimeSummary.default_duration }} 秒</p>
+    <p v-if="runtimeSummary?.mode" class="field-hint">当前出片方式：{{ runtimeSummary.mode==='real'?'真实模型':'本地合成' }} · 默认成片 {{ runtimeSummary.default_duration }} 秒</p>
     <p v-if="error&&!open" class="field-error" role="alert">{{ error }} <UiButton type="button" class="button" :disabled="busy" @click="initialize">重新读取</UiButton></p>
     <p v-if="connection&&!connection.has_service_key">请先配置 videoAgent 服务连接，再配置模型。</p>
     <div v-else-if="models" class="video-models">
@@ -117,7 +117,7 @@ onMounted(initialize)
     </form>
     <form v-else-if="open==='sound'" id="video-sound-form" class="form-stack" @submit.prevent="saveSound">
       <fieldset class="form-stack" :disabled="busy"><label for="video-sound-enabled">成片声音<UiSelect id="video-sound-enabled" v-model="soundDraft" aria-label="成片声音" data-initial-focus><option :value="false">无声</option><option :value="true">有声</option></UiSelect></label>
-      <p class="field-hint">有声时向所选视频供应商请求音轨；供应商不支持时，由 videoAgent 补充本地占位声音。当前没有独立的真实配音、音乐模型接口。替身测试也使用本地占位声音。</p>
+      <p class="field-hint">优先使用视频供应商的音轨。供应商不支持音轨或选择本地合成时，使用本地合成音。</p>
       <p class="field-hint">保存后用于新提交的任务，已受理任务保留原声音设置；生成前仍需确认视频方案。</p></fieldset>
     </form>
     <form v-else-if="activeRole" id="video-model-form" class="form-stack" @submit.prevent="saveModel">

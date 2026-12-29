@@ -19,7 +19,7 @@ from app.tasks.models import GenerationTask, TaskSnapshot
 
 
 @pytest.fixture
-def upstream(mysql_engine, redis_namespace, ledger_task, monkeypatch):
+def upstream(mysql_engine, redis_namespace, ledger_task):
     from worker import main
 
     # Missing trusted worker composition is a business failure, not an import error.
@@ -27,8 +27,7 @@ def upstream(mysql_engine, redis_namespace, ledger_task, monkeypatch):
     from app.agents.registry import AgentRegistry
     from app.agents.upstream import UpstreamService
 
-    monkeypatch.setenv("APP_TEST_ONLY", "true")
-    server = BoundedServer(("127.0.0.1", 0))
+    server = BoundedServer(("127.0.0.1", 0), test_only=True)
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
     url = f"http://127.0.0.1:{server.server_port}"

@@ -1,5 +1,6 @@
 import type { Schema } from '../types/api'
 import { request, jsonRequest } from './client'
+export const getCaptcha = (signal?: AbortSignal) => request<Schema<'CaptchaView'>>('/api/v1/auth/captcha', {signal})
 export const register = (body: Schema<'RegisterRequest'>) => jsonRequest<Schema<'AuthView'>>('/api/v1/auth/register','POST',body)
 export const login = (body: Schema<'LoginRequest'>) => jsonRequest<Schema<'AuthView'>>('/api/v1/auth/login','POST',body)
 export const logout = () => request<void>('/api/v1/auth/logout',{method:'POST'})

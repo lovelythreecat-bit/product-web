@@ -4,11 +4,11 @@ Compose deliberately mounts this file alone. State is bounded and process-local:
 use simulator proofs or idempotency guarantees as a production/restart safety policy.
 """
 
+import argparse
 import base64
 import hashlib
 import hmac
 import json
-import os
 import re
 import signal
 import socket
@@ -66,10 +66,6 @@ MEDIA_FIXTURES = {
         "cT0xOjEuMDAAgAAAABZliIQFPEYoAAgUxwABIxjgACYFJ114AAAABkGaOAl5YA=="
     )),
 }
-
-
-def enabled():
-    return os.getenv("APP_MODE") == "mock" and os.getenv("APP_TEST_ONLY") == "true"
 
 
 def wire(**values):
@@ -356,7 +352,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def handle_protocol(self):
         try:
-            if not enabled():
+            if getattr(self.server, "test_only", False) is not True:
                 raise ProtocolError("NOT_FOUND", 404)
             body = {}
             if self.command in {"POST", "PUT"}:
@@ -400,7 +396,8 @@ class BoundedServer(ThreadingHTTPServer):
     daemon_threads = True
     request_queue_size = 32
 
-    def __init__(self, address):
+    def __init__(self, address, *, test_only=False):
+        self.test_only = test_only
         self.slots = threading.BoundedSemaphore(16)
         self.simulator = Simulator()
         super().__init__(address, Handler)
@@ -423,9 +420,15 @@ class BoundedServer(ThreadingHTTPServer):
 
 
 def main():
-    if not enabled():
-        raise SystemExit("Mock service requires APP_MODE=mock and APP_TEST_ONLY=true")
-    server = BoundedServer((os.getenv("MOCK_HOST", "0.0.0.0"), int(os.getenv("MOCK_PORT", "8081"))))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--mode")
+    parser.add_argument("--test-only", action="store_true")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8081)
+    args = parser.parse_args()
+    if args.mode != "mock" or not args.test_only:
+        raise SystemExit("Mock service requires --mode mock --test-only")
+    server = BoundedServer((args.host, args.port), test_only=True)
 
     def stop(*_):
         raise KeyboardInterrupt

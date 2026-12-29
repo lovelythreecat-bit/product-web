@@ -38,7 +38,7 @@ function show() { open.value = true; void load() }
       <template v-if="open">
         <p v-if="loading" role="status">正在读取历史版本…</p>
         <div v-else-if="error"><p class="field-error" role="alert">{{ error }}</p><UiButton class="button" type="button" @click="load">重新读取历史版本</UiButton></div>
-        <p v-else-if="!versions.length" class="field-hint">暂无历史版本，重新生成后可在这里查看之前的成果。</p>
+        <p v-else-if="!versions.length" class="field-hint">暂无数据</p>
         <template v-else>
           <p class="field-hint">这里只展示本任务重新生成之前的成果，可预览、复制或下载。</p>
           <section v-for="entry in versions" :key="entry.task.task_id" class="task-history-version">

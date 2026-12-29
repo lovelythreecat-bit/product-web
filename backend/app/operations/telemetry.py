@@ -6,7 +6,8 @@ from time import monotonic
 from uuid import UUID, uuid4
 
 from starlette.datastructures import MutableHeaders
-from starlette.responses import JSONResponse
+
+from app.common.errors import ErrorCode, error_response
 
 logger = logging.getLogger("operations")
 logger.setLevel(logging.INFO)
@@ -101,11 +102,10 @@ def install_http_logging(application):
             try:
                 root = application.state.settings.storage_root
                 if root is not None and (root / ".restore-isolated.json").exists():
-                    response = JSONResponse(
-                        status_code=503,
-                        content={"code": "RESTORE_ISOLATED"},
-                        headers={"Cache-Control": "no-store", "X-Trace-ID": trace},
+                    response = error_response(
+                        503, ErrorCode.RESTORE_ISOLATED, "服务正在恢复，请稍后重试。"
                     )
+                    response.headers["Cache-Control"] = "no-store"
                     await response(scope, receive, send_response)
                 else:
                     await self.app(scope, receive, send_response)

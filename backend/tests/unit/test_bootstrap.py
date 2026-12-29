@@ -8,12 +8,10 @@ from app.config import Settings
 from app.main import create_app
 
 
-def test_production_rejects_test_only(monkeypatch):
+def test_production_rejects_test_only():
     # Losing this guard would enable development controls in production.
-    monkeypatch.setenv("APP_MODE", "production")
-    monkeypatch.setenv("APP_TEST_ONLY", "true")
     with pytest.raises(ValidationError, match="TEST_ONLY"):
-        Settings()
+        Settings(mode="production", test_only=True)
 
 
 def test_readiness_requires_persistent_root(tmp_path: Path):
@@ -77,5 +75,16 @@ def test_production_rejects_test_only_storage_path(tmp_path: Path):
 
 def test_invalid_configuration_does_not_print_credentials():
     with pytest.raises(ValidationError) as error:
-        Settings(mode="production", database_url="mysql+pymysql://root:PRIVATE_SECRET@host/db")
+        Settings(mode="production", database_url="mysql+pymysql://root:PRIVATE_SECRET@127.0.0.1/db")
     assert "PRIVATE_SECRET" not in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "field,protocol", [("database_url", "mysql+pymysql"), ("redis_url", "redis")]
+)
+def test_malformed_connection_does_not_echo_private_input(field, protocol):
+    settings = Settings(**{field: f"{protocol}://127.0.0.1:private-fragment"})
+    with pytest.raises(ValueError, match="connection settings") as error:
+        create_app(settings)
+    assert "private-fragment" not in str(error.value)
+    assert error.value.__suppress_context__

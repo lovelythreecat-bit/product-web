@@ -29,6 +29,9 @@ function load() {
   return run(() => Promise.all([api.getPublicSite(), api.getPublicCases()]), ([, items]) => { cases.value = items })
 }
 onMounted(load)
+onMounted(() => {
+  if (window.location.hash === '#creation') root.value?.querySelector('#creation')?.scrollIntoView()
+})
 </script>
 
 <template>
@@ -87,13 +90,13 @@ onMounted(load)
 </RouterLink>
 </div>
 </div>
-<div class="lightfield" aria-label="商品光场，选择品类查看创作示例">
+<div class="lightfield" aria-label="商品光场，选择品类查看作品">
 <canvas id="field" aria-hidden="true">
 </canvas>
 <div class="field-word" aria-hidden="true">CREATE</div>
 <div class="orbit-system" @keydown="galleryKey" @pointermove="tilt" @pointerleave="resetTilt" role="group" aria-label="商品创作舞台，左右方向键切换" tabindex="0">
 <figure class="product-plane" data-product="0" :data-slot="slot(0)">
-<img src="../../assets/homepage/photo-v3/phone-campaign.webp" alt="冰蓝钛金属手机纸艺布景广告创作示例" fetchpriority="high">
+<img src="../../assets/homepage/photo-v3/phone-campaign.webp" alt="冰蓝钛金属手机纸艺布景广告" fetchpriority="high">
 <div class="scan" aria-hidden="true">
 </div>
 <figcaption>
@@ -106,7 +109,7 @@ onMounted(load)
 </i>
 </figure>
 <figure class="product-plane" data-product="1" :data-slot="slot(1)">
-<img src="../../assets/homepage/photo-v3/beauty-campaign.webp" alt="精华瓶与压纹玻璃的美妆广告创作示例">
+<img src="../../assets/homepage/photo-v3/beauty-campaign.webp" alt="精华瓶与压纹玻璃的美妆广告">
 <div class="scan" aria-hidden="true">
 </div>
 <figcaption>
@@ -119,7 +122,7 @@ onMounted(load)
 </i>
 </figure>
 <figure class="product-plane" data-product="2" :data-slot="slot(2)">
-<img src="../../assets/homepage/photo-v3/audio-campaign.webp" alt="头戴耳机与纸张布景的音频广告创作示例">
+<img src="../../assets/homepage/photo-v3/audio-campaign.webp" alt="头戴耳机与纸张布景的音频广告">
 <div class="scan" aria-hidden="true">
 </div>
 <figcaption>
@@ -164,7 +167,7 @@ onMounted(load)
 <p>电商人的 AI 内容工厂。<br>选品类、说卖点、挑风格，让创意一步步成形。</p>
 </div>
 <div class="creation-layout">
-<div class="story-steps" role="group" aria-label="创作演示步骤">
+<div class="story-steps" role="group" aria-label="创作步骤">
 <button data-step="0" :aria-pressed="stage === 0" @click="selectStage(0)">
 <span>01</span>
 <div>
@@ -211,16 +214,16 @@ onMounted(load)
 </div>
 </div>
 <div class="scene scene-one" :aria-hidden="stage !== 1" :inert="stage !== 1">
-<img class="result-a" src="../../assets/homepage/photo-v3/phone-campaign.webp" alt="同款手机纸艺布景广告创作示例" loading="lazy">
-<img class="result-b" src="../../assets/homepage/photo-v3/phone-detail.webp" alt="同款手机镜头与金属工艺细节创作示例" loading="lazy">
+<img class="result-a" src="../../assets/homepage/photo-v3/phone-campaign.webp" alt="同款手机纸艺布景广告" loading="lazy">
+<img class="result-b" src="../../assets/homepage/photo-v3/phone-detail.webp" alt="同款手机镜头与金属工艺细节" loading="lazy">
 <div class="scene-caption">主图、详情、海报，输入即出。</div>
 </div>
 <div class="scene scene-two" :aria-hidden="stage !== 2" :inert="stage !== 2">
-<img src="../../assets/homepage/photo-v3/phone-creator.webp" alt="人物讲解同款影像手机的口播分镜示例" loading="lazy">
+<img src="../../assets/homepage/photo-v3/phone-creator.webp" alt="人物讲解同款影像手机的口播分镜" loading="lazy">
 <div class="video-frame-lines" aria-hidden="true">
 </div>
 <div class="scene-caption">
-<span>动态分镜示意</span>
+<span>动态分镜</span>
 <b>抖店带货，十分钟一条种草片</b>
 <div class="wave" aria-hidden="true">
 <i>
@@ -261,7 +264,7 @@ onMounted(load)
 </div>
 <div class="showroom-grid">
 <figure class="showcase-main">
-<img src="../../assets/homepage/photo-v3/shoe-campaign.webp" alt="蓝白跑鞋海报创作示例" loading="lazy">
+<img src="../../assets/homepage/photo-v3/shoe-campaign.webp" alt="蓝白跑鞋海报" loading="lazy">
 <figcaption>
 <span>鞋服</span>
 <h3>让好商品，<br>亮眼登场。</h3>
@@ -269,11 +272,11 @@ onMounted(load)
 </figure>
 <div class="showcase-side">
 <figure>
-<img src="../../assets/homepage/photo-v3/beauty-campaign.webp" alt="美妆商品海报创作示例" loading="lazy">
+<img src="../../assets/homepage/photo-v3/beauty-campaign.webp" alt="美妆商品海报" loading="lazy">
 <figcaption>主图、详情、海报</figcaption>
 </figure>
 <figure>
-<img src="../../assets/homepage/photo-v3/audio-campaign.webp" alt="耳机海报创作示例" loading="lazy">
+<img src="../../assets/homepage/photo-v3/audio-campaign.webp" alt="耳机海报" loading="lazy">
 <figcaption>输入即出。</figcaption>
 </figure>
 </div>
@@ -281,10 +284,10 @@ onMounted(load)
 </section>
 <section class="film">
 <div class="film-visual">
-<img src="../../assets/homepage/photo-v3/phone-creator.webp" alt="虚构人物讲解影像手机的口播分镜示例" loading="lazy">
+<img src="../../assets/homepage/photo-v3/phone-creator.webp" alt="虚构人物讲解影像手机的口播分镜" loading="lazy">
 <div class="film-aperture" aria-hidden="true">
 </div>
-<div class="film-label">动态分镜示意</div>
+<div class="film-label">动态分镜</div>
 </div>
 <div class="film-copy wrap">
 <h2>抖店带货的<br>
@@ -311,7 +314,7 @@ onMounted(load)
 <strong>只需要会说话。</strong>
 </h2>
 <p>AI 数字人客服玲玲实时指路，操作有卡点就开口问，每一步都有人陪你走完，再也不怕「不会用」。</p>
-<div class="guide-steps" role="group" aria-label="玲玲陪练演示">
+<div class="guide-steps" role="group" aria-label="玲玲陪练步骤">
 <button data-guide="0" :aria-pressed="guide === 0" @click="guide = 0">选风格</button>
 <button data-guide="1" :aria-pressed="guide === 1" @click="guide = 1">出图 / 出视频</button>
 <button data-guide="2" :aria-pressed="guide === 2" @click="guide = 2">微调</button>
@@ -337,13 +340,13 @@ onMounted(load)
 <div>
 <h3 id="workspace-title">{{ pro ? '想要完全掌控？' : '零基础，对话即出片' }}</h3>
 <p id="workspace-copy">{{ workspaceCopy }}</p>
-<span class="workspace-note">工作台概念示意</span>
+<span class="workspace-note">创作流程</span>
 </div>
 <div class="workspace-output" :class="{ 'is-pro': pro }">
 <p id="workspace-prompt">{{ pro ? '飞马不替你决定，只让你更快。' : '我要卖一款手机，做一组新品广告' }}</p>
 <div class="workspace-images">
-<img src="../../assets/homepage/photo-v3/phone-campaign.webp" alt="手机新品广告创作示例" loading="lazy">
-<img src="../../assets/homepage/photo-v3/phone-detail.webp" alt="手机工艺细节创作示例" loading="lazy">
+<img src="../../assets/homepage/photo-v3/phone-campaign.webp" alt="手机新品广告" loading="lazy">
+<img src="../../assets/homepage/photo-v3/phone-detail.webp" alt="手机工艺细节" loading="lazy">
 </div>
 <div class="pro-options" v-if="pro">
 <span>图层</span>
@@ -361,7 +364,7 @@ onMounted(load)
 </h2>
 <p>生成即分发。一套素材，一键同步到多个店铺后台，省去反复上传、格式调整的重复劳动，出片与上新同频。</p>
 </div>
-<div class="distribution" aria-label="一套素材分发到三家店铺的概念示意">
+<div class="distribution" aria-label="一套素材分发到三家店铺">
 <div class="source">
 <BrandMark />
 <span>一套素材</span>
@@ -417,6 +420,7 @@ onMounted(load)
 <BrandMark />
 <span>{{ brandName }}</span>
 </a>
+<span><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">鲁ICP备2026069203号</a></span>
 <a href="#top">回到顶部 ↑</a>
 </footer>
 </div>

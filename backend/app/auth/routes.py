@@ -8,9 +8,11 @@ from redis import RedisError
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
+from app.auth.captcha import consume_captcha, issue_captcha
 from app.auth.models import AuthSession
 from app.auth.schemas import (
     AuthView,
+    CaptchaView,
     LoginRequest,
     PasswordChangeRequest,
     ProfileUpdate,
@@ -19,7 +21,7 @@ from app.auth.schemas import (
 )
 from app.auth.security import digest, normalize_account
 from app.auth.service import AuthService
-from app.common.errors import ErrorResponse
+from app.common.errors import ErrorCode, ErrorResponse, error_response
 from app.common.types import Principal
 from app.db import get_session
 
@@ -76,7 +78,10 @@ def limit_auth(request, account):
         "if n==1 then redis.call('EXPIRE',KEYS[1],60) end; return n"
     )
     try:
-        for key, limit in (("ip:" + digest(address), 20), ("account:" + digest(account), 10)):
+        limits = [("ip:" + digest(address), 20)]
+        if account is not None:
+            limits.append(("account:" + digest(account), 10))
+        for key, limit in limits:
             if client.eval(script, 1, prefix + key) > limit:
                 raise HTTPException(429)
     except RedisError:
@@ -160,6 +165,23 @@ def require_csrf(
         raise HTTPException(403)
 
 
+@router.get("/auth/captcha", response_model=CaptchaView, operation_id="auth_captcha")
+def captcha(request: Request, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    return issue_captcha(request)
+
+
+def check_credentials_form(dto: LoginRequest, request: Request):
+    origin_check(request)
+    valid = consume_captcha(request, dto.captcha_id, dto.captcha_code)
+    # An unsolved challenge counts toward the IP limit only, to prevent account lockout.
+    limit_auth(request, normalize_account(dto.account) if valid else None)
+    if not valid:
+        error = error_response(422, ErrorCode.INPUT_INVALID, "验证码错误或已过期，请重新输入。")
+        error.headers["X-Captcha-Error"] = "invalid"
+        return error
+
+
 @router.post(
     "/auth/register",
     response_model=AuthView,
@@ -169,8 +191,8 @@ def require_csrf(
     dependencies=[Depends(require_origin_headers)],
 )
 def register(dto: RegisterRequest, request: Request, response: Response, session: DB):
-    origin_check(request)
-    limit_auth(request, normalize_account(dto.account))
+    if error := check_credentials_form(dto, request):
+        return error
     for attempt in range(3):
         try:
             result = service(request, session).register_account(
@@ -195,8 +217,8 @@ def register(dto: RegisterRequest, request: Request, response: Response, session
     dependencies=[Depends(require_origin_headers)],
 )
 def login(dto: LoginRequest, request: Request, response: Response, session: DB):
-    origin_check(request)
-    limit_auth(request, normalize_account(dto.account))
+    if error := check_credentials_form(dto, request):
+        return error
     result = service(request, session).authenticate(dto.account, dto.password.get_secret_value())
     session.commit()
     set_cookies(response, result)

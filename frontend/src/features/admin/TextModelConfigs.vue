@@ -102,12 +102,22 @@ const RowColumn = ElTableColumn<Schema<'TextModelView'>>
   <section class="panel">
     <div class="section-heading"><h2>文本模型配置</h2><div class="button-row"><UiButton class="button" :disabled="busy" @click="load()">刷新模型配置</UiButton><UiButton class="button primary" :disabled="busy" @click="edit()">新增模型配置</UiButton></div></div>
     <p v-if="error && !open && !defaultOpen" class="field-error" role="alert">{{ error }}</p><p v-if="notice" role="status">{{ notice }}</p>
-    <p v-if="defaultModel && !defaultModel.model_config_id" class="field-hint">请指定一个默认模型，供工作台文案生成使用。</p>
+    <p v-if="models.length && defaultModel && !defaultModel.model_config_id" class="field-hint">请指定一个默认模型，供工作台文案生成使用。</p>
     <p v-if="defaultModel?.model_config_id && defaultModel.generation_policy_configured === false" class="field-hint">默认模型已设置。文案生成尚未开放，请完成规格、积分价格与生成开放配置。</p>
+    <p v-if="models.some(row => defaultModel?.model_config_id === row.id && (!row.enabled || !row.has_api_key))" class="field-error">默认模型不可用，请启用或选择其他模型。</p>
     <div class="admin-table" tabindex="0" role="region" aria-label="文本模型配置列表，可横向滚动">
-      <ElTable  :data="models" row-key="id" class="ui-data-table" empty-text="暂无记录" border><RowColumn  :min-width="140"><template #header>名称 / 模型</template><template #default="{ row: row }">{{ row.name }}<small>{{ row.model }}</small><small v-if="defaultModel?.model_config_id === row.id">工作台默认模型</small></template></RowColumn><RowColumn  :min-width="140"><template #header>模型地址</template><template #default="{ row: row }">{{ row.base_url }}</template></RowColumn><RowColumn  :min-width="140"><template #header>图片输入</template><template #default="{ row: row }">{{ row.supports_images ? '支持' : '不支持' }}</template></RowColumn><RowColumn  :min-width="140"><template #header>版本</template><template #default="{ row: row }">{{ row.revision }}</template></RowColumn><RowColumn  :min-width="140"><template #header>状态 / 密钥</template><template #default="{ row: row }">{{ row.enabled ? '启用' : '停用' }}<small>{{ row.has_api_key ? '密钥已配置' : '密钥未配置' }}</small><small v-if="defaultModel?.model_config_id === row.id && (!row.enabled || !row.has_api_key)" class="field-error">默认模型不可用，请启用或选择其他模型。</small></template></RowColumn><RowColumn  :min-width="140"><template #header>操作</template><template #default="{ row: row }"><div class="button-row"><UiButton class="button" :disabled="busy" @click="edit(row)">配置模型</UiButton><UiButton v-if="defaultModel?.model_config_id !== row.id" class="button" :disabled="busy || !row.enabled || !row.has_api_key || !defaultModel" @click="chooseDefault(row)">设为默认</UiButton></div></template></RowColumn></ElTable>
+      <ElTable :data="models" row-key="id" class="ui-data-table" :empty-text="busy ? '正在读取模型…' : '暂无数据'" border>
+        <RowColumn label="配置名称" :min-width="130" prop="name" />
+        <RowColumn label="模型名称" :min-width="140" prop="model" />
+        <RowColumn label="工作台默认" :min-width="130"><template #default="{ row }">{{ defaultModel?.model_config_id === row.id ? '工作台默认模型' : '—' }}</template></RowColumn>
+        <RowColumn label="模型地址" :min-width="180" prop="base_url" />
+        <RowColumn label="图片输入" :min-width="100"><template #default="{ row: row }">{{ row.supports_images ? '支持' : '不支持' }}</template></RowColumn>
+        <RowColumn label="版本" :min-width="80" prop="revision" />
+        <RowColumn label="状态" :min-width="80"><template #default="{ row }">{{ row.enabled ? '启用' : '停用' }}</template></RowColumn>
+        <RowColumn label="密钥" :min-width="110"><template #default="{ row }">{{ row.has_api_key ? '已配置' : '未配置' }}</template></RowColumn>
+        <RowColumn label="操作" :min-width="190"><template #default="{ row: row }"><div class="button-row"><UiButton class="button" :disabled="busy" @click="edit(row)">配置模型</UiButton><UiButton v-if="defaultModel?.model_config_id !== row.id" class="button" :disabled="busy || !row.enabled || !row.has_api_key || !defaultModel" @click="chooseDefault(row)">设为默认</UiButton></div></template></RowColumn>
+      </ElTable>
     </div>
-    <p v-if="!busy && !error && !models.length">暂无文本模型配置。</p>
     <UiButton v-if="nextCursor" class="button" :disabled="busy" @click="load(true)">加载更多模型</UiButton>
   </section>
   <AppDrawer v-model:open="open" class="admin-overlay" :title="editing ? '编辑文本模型' : '新增文本模型'" purpose="edit" @update:open="value => { if (!value) draft.api_key = '' }">
@@ -115,7 +125,7 @@ const RowColumn = ElTableColumn<Schema<'TextModelView'>>
       <p v-if="editing">当前配置版本：{{ editing.revision }}</p>
       <label for="text-model-name">配置名称<UiInput id="text-model-name" v-model="draft.name" data-initial-focus required maxlength="100" /></label>
       <label for="text-model-provider">模型协议<UiSelect id="text-model-provider" v-model="draft.provider"><option value="openai_chat">OpenAI Chat 兼容协议</option></UiSelect></label>
-      <label for="text-model-url">模型 API 地址<UiInput id="text-model-url" v-model="draft.base_url" type="url" required maxlength="2048" placeholder="https://models.example/v1" /></label>
+      <label for="text-model-url">模型 API 地址<UiInput id="text-model-url" v-model="draft.base_url" type="url" required maxlength="2048" placeholder="请输入模型 API 地址" /></label>
       <label for="text-model-id">模型名称<UiInput id="text-model-id" v-model="draft.model" required maxlength="200" /></label>
       <label for="text-model-key">{{ editing ? '替换模型密钥（留空保留原密钥）' : '模型密钥' }}<UiInput id="text-model-key" v-model="draft.api_key" type="password" autocomplete="new-password" :required="!editing" maxlength="8192" /></label>
       <label for="text-model-images">支持图片输入<UiSelect id="text-model-images" v-model="draft.supports_images"><option :value="false">否</option><option :value="true">是</option></UiSelect></label>

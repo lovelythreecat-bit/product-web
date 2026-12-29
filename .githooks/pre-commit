@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+for runner in backend/.venv/Scripts/python.exe backend/.venv/bin/python python3 python; do
+    if command -v "$runner" >/dev/null 2>&1; then
+        exec "$runner" -B scripts/check_secrets.py
+    fi
+done
+echo "Python is required for the staged credential check." >&2
+exit 1

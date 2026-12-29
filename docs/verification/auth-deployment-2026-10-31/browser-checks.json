@@ -4,17 +4,17 @@
   "checks": [
     {
       "viewport": "desktop",
-      "url": "http://43.142.150.158/login",
+      "url": "http://192.0.2.1/login",
       "width": 1440,
       "theme": "light",
       "overflow": false,
       "images": [
         {
-          "src": "http://43.142.150.158/assets/feima-logo-blue-9oZWYVCP.png",
+          "src": "http://192.0.2.1/assets/feima-logo-blue-9oZWYVCP.png",
           "loaded": true
         },
         {
-          "src": "http://43.142.150.158/assets/product-stage-light-DAU8cBY5.webp",
+          "src": "http://192.0.2.1/assets/product-stage-light-DAU8cBY5.webp",
           "loaded": true
         }
       ],
@@ -23,17 +23,17 @@
     },
     {
       "viewport": "desktop",
-      "url": "http://43.142.150.158/register",
+      "url": "http://192.0.2.1/register",
       "width": 1440,
       "theme": "light",
       "overflow": false,
       "images": [
         {
-          "src": "http://43.142.150.158/assets/feima-logo-blue-9oZWYVCP.png",
+          "src": "http://192.0.2.1/assets/feima-logo-blue-9oZWYVCP.png",
           "loaded": true
         },
         {
-          "src": "http://43.142.150.158/assets/product-stage-light-DAU8cBY5.webp",
+          "src": "http://192.0.2.1/assets/product-stage-light-DAU8cBY5.webp",
           "loaded": true
         }
       ],
@@ -42,17 +42,17 @@
     },
     {
       "viewport": "desktop",
-      "url": "http://43.142.150.158/login",
+      "url": "http://192.0.2.1/login",
       "width": 1440,
       "theme": "dark",
       "overflow": false,
       "images": [
         {
-          "src": "http://43.142.150.158/assets/feima-logo-blue-9oZWYVCP.png",
+          "src": "http://192.0.2.1/assets/feima-logo-blue-9oZWYVCP.png",
           "loaded": true
         },
         {
-          "src": "http://43.142.150.158/assets/product-stage-dark-DDc7ivPE.webp",
+          "src": "http://192.0.2.1/assets/product-stage-dark-DDc7ivPE.webp",
           "loaded": true
         }
       ],
@@ -61,17 +61,17 @@
     },
     {
       "viewport": "desktop",
-      "url": "http://43.142.150.158/register",
+      "url": "http://192.0.2.1/register",
       "width": 1440,
       "theme": "dark",
       "overflow": false,
       "images": [
         {
-          "src": "http://43.142.150.158/assets/feima-logo-blue-9oZWYVCP.png",
+          "src": "http://192.0.2.1/assets/feima-logo-blue-9oZWYVCP.png",
           "loaded": true
         },
         {
-          "src": "http://43.142.150.158/assets/product-stage-dark-DDc7ivPE.webp",
+          "src": "http://192.0.2.1/assets/product-stage-dark-DDc7ivPE.webp",
           "loaded": true
         }
       ],
@@ -80,17 +80,17 @@
     },
     {
       "viewport": "mobile",
-      "url": "http://43.142.150.158/login",
+      "url": "http://192.0.2.1/login",
       "width": 390,
       "theme": "light",
       "overflow": false,
       "images": [
         {
-          "src": "http://43.142.150.158/assets/feima-logo-blue-9oZWYVCP.png",
+          "src": "http://192.0.2.1/assets/feima-logo-blue-9oZWYVCP.png",
           "loaded": true
         },
         {
-          "src": "http://43.142.150.158/assets/product-stage-light-DAU8cBY5.webp",
+          "src": "http://192.0.2.1/assets/product-stage-light-DAU8cBY5.webp",
           "loaded": true
         }
       ],
@@ -99,17 +99,17 @@
     },
     {
       "viewport": "mobile",
-      "url": "http://43.142.150.158/register",
+      "url": "http://192.0.2.1/register",
       "width": 390,
       "theme": "light",
       "overflow": false,
       "images": [
         {
-          "src": "http://43.142.150.158/assets/feima-logo-blue-9oZWYVCP.png",
+          "src": "http://192.0.2.1/assets/feima-logo-blue-9oZWYVCP.png",
           "loaded": true
         },
         {
-          "src": "http://43.142.150.158/assets/product-stage-light-DAU8cBY5.webp",
+          "src": "http://192.0.2.1/assets/product-stage-light-DAU8cBY5.webp",
           "loaded": true
         }
       ],
@@ -118,17 +118,17 @@
     },
     {
       "viewport": "mobile",
-      "url": "http://43.142.150.158/login",
+      "url": "http://192.0.2.1/login",
       "width": 390,
       "theme": "dark",
       "overflow": false,
       "images": [
         {
-          "src": "http://43.142.150.158/assets/feima-logo-blue-9oZWYVCP.png",
+          "src": "http://192.0.2.1/assets/feima-logo-blue-9oZWYVCP.png",
           "loaded": true
         },
         {
-          "src": "http://43.142.150.158/assets/product-stage-dark-DDc7ivPE.webp",
+          "src": "http://192.0.2.1/assets/product-stage-dark-DDc7ivPE.webp",
           "loaded": true
         }
       ],
@@ -137,17 +137,17 @@
     },
     {
       "viewport": "mobile",
-      "url": "http://43.142.150.158/register",
+      "url": "http://192.0.2.1/register",
       "width": 390,
       "theme": "dark",
       "overflow": false,
       "images": [
         {
-          "src": "http://43.142.150.158/assets/feima-logo-blue-9oZWYVCP.png",
+          "src": "http://192.0.2.1/assets/feima-logo-blue-9oZWYVCP.png",
           "loaded": true
         },
         {
-          "src": "http://43.142.150.158/assets/product-stage-dark-DDc7ivPE.webp",
+          "src": "http://192.0.2.1/assets/product-stage-dark-DDc7ivPE.webp",
           "loaded": true
         }
       ],

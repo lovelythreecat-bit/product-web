@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { selectOption } from './ui-controls'
 
 test('reasoning effort saves, reloads and resets through the existing model drawer', async ({ page }, info) => {
-  const row = { id: '00000000-0000-4000-8000-000000000001', name: 'TEST_ONLY 文本模型', provider: 'openai_chat', base_url: 'https://models.example/v1', model: 'test-model', supports_images: false, timeout_seconds: 60, temperature: null, max_tokens: null, reasoning_effort: 'low' as string | null, enabled: true, has_api_key: true, revision: 3 }
+  const row = { id: '00000000-0000-4000-8000-000000000001', name: '商品文案', provider: 'openai_chat', base_url: 'https://models.example/v1', model: 'copy-v1', supports_images: false, timeout_seconds: 60, temperature: null, max_tokens: null, reasoning_effort: 'low' as string | null, enabled: true, has_api_key: true, revision: 3 }
   const writes: unknown[] = []
   await page.route('**/api/v1/admin/**', async route => {
     const path = new URL(route.request().url()).pathname

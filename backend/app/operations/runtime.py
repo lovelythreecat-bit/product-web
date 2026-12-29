@@ -26,22 +26,32 @@ def independent_roots(release, persistent):
 
 def main():
     try:
-        if os.environ.get("APP_MODE") != "staging" or os.environ.get("APP_TEST_ONLY") != "false":
+        from app.config import load_runtime_settings
+
+        settings = load_runtime_settings()
+        if (
+            settings.mode != "staging"
+            or settings.test_only
+            or not settings.storage_persistent
+            or settings.storage_root != Path("/persistent/storage")
+        ):
             raise ValueError("staging_only")
-        independent_roots(os.environ["OPS_RELEASE_ROOT"], os.environ["OPS_PERSISTENT_ROOT"])
+        deployment = json.loads(Path("/run/d12/deployment.json").read_text(encoding="utf-8"))
+        release, persistent = deployment["RELEASE_ROOT"], deployment["PERSISTENT_ROOT"]
+        independent_roots(release, persistent)
         approval = json.loads(Path("/run/d12/approval.json").read_text())
         if (
             approval.get("approved") is not True
             or not approval.get("approval_ref")
-            or approval.get("release_root") != os.environ["OPS_RELEASE_ROOT"]
-            or approval.get("persistent_root") != os.environ["OPS_PERSISTENT_ROOT"]
+            or approval.get("release_root") != release
+            or approval.get("persistent_root") != persistent
             or not all(
                 approval.get(key)
                 for key in ("environment", "rpo", "rto", "backup_schedule", "monitoring_ref")
             )
         ):
             raise ValueError("D12_approval_required")
-        root = Path(os.environ["APP_STORAGE_ROOT"])
+        root = settings.storage_root
         if (
             not root.is_absolute()
             or not root.is_dir()

@@ -2,14 +2,56 @@
 
 import json
 from contextlib import nullcontext
+from datetime import datetime
 from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import sessionmaker
 
 from app.agents import upstream
 from app.agents.contracts import QueryOutcome
 from app.agents.upstream import UpstreamService
+from app.dispatch import recovery
+from app.dispatch.models import OutboxEvent
+from app.tasks.models import GenerationTask, TaskSnapshot
+from worker.main import compose_worker
+
+
+def test_production_worker_only_recovers_matching_snapshots_before_batch_limit(monkeypatch):
+    factory = sessionmaker(create_engine("sqlite://"))
+    now = datetime(2026, 12, 24)
+    monkeypatch.setattr(recovery, "database_now", lambda session: now)
+    armed = []
+    monkeypatch.setattr(recovery, "rearm_outbox", lambda db, task, *a, **kw: armed.append(task))
+    with factory.begin() as session:
+        # Exercise the actual eligibility query without MySQL-specific table defaults.
+        for model in (GenerationTask, TaskSnapshot, OutboxEvent):
+            columns = ", ".join(c.name for c in model.__table__.columns)
+            session.execute(text(f"CREATE TABLE {model.__tablename__} ({columns})"))
+        for task_id, mode in (("a", "mock"), ("b", None), ("c", "staging"), ("d", "production")):
+            session.execute(text(
+                "INSERT INTO generation_tasks (id, state, recovery_due_at) "
+                "VALUES (:id, 'INVESTIGATING', '2026-12-20')"
+            ), {"id": task_id})
+            if mode:
+                session.execute(text(
+                    "INSERT INTO task_snapshots (task_id, agent_snapshot) VALUES (:id, :snapshot)"
+                ), {"id": task_id, "snapshot": json.dumps({"mode": mode})})
+
+    def schedule(mode):
+        worker = compose_worker(factory, None, "stream", "group", "worker",
+                                registry=SimpleNamespace(mode=mode))
+        return worker.scheduler.recover_due_tasks(batch_size=1).scheduled
+
+    assert schedule("production") == ("d",)
+    assert schedule("production") == ()
+    assert armed == ["d"]
+    with factory() as session:
+        old = session.get(GenerationTask, "a")
+        assert old.state == "INVESTIGATING" and old.recovery_due_at == datetime(2026, 12, 20)
+    assert schedule("mock") == ("a",)
 
 
 def harness(monkeypatch, *, status="UNAVAILABLE", reason=None):

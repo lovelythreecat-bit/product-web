@@ -46,7 +46,7 @@ Windows/WSL 若需保持活跃会话，可使用工程说明中的前台 WSL Com
 # 首次配置；已有 backend/.env 时跳过复制。
 Copy-Item backend/.env.example backend/.env
 # 按 .env 中 APP_STORAGE_ROOT 的实际路径创建目录。
-New-Item -ItemType Directory -Force -Path 'F:/Work/电商/web/.local-data/storage' | Out-Null
+New-Item -ItemType Directory -Force -Path './.local-data/storage' | Out-Null
 ```
 
 APP 数据库为开发库，TEST_DATABASE_URL 仅为隔离测试库，不能互换。[infra/env.example](../../infra/env.example) 保留基础设施和测试配置说明，不要直接复制为后端 `.env`。单元测试和显式构造 `Settings` 的工具不自动读取本地文件。确认 `backend/.env` 中目标为本地开发数据库后执行迁移；迁移仅首次启动或拉取新增迁移后需要：
@@ -100,7 +100,7 @@ Windows 日常启动直接双击项目根目录的 [启动后端.cmd](../../启�
 
 适配 `ecommerce_copy_api` 1.0，当前服务文档为 <http://127.0.0.1:8000/docs>。平台后端发送 Bearer 服务 Key 和稳定的 `Idempotency-Key`，调用 `POST /v1/copy/generate`；后续只通过 `GET /v1/call-records/{record_id}` 查询和恢复原文案。页面继续使用现有生成、费用确认、任务、作品与下载流程。上游没有流式接口，界面等待完整结果，不生成模拟片段。
 
-当前通过后台「Agent 配置 → 文本」保存服务连接、管理远端模型，并在模型列表中明确设置一个默认模型。数据库迁移至 `0025_text_default_model`，配置一次持久的 `APP_TEXT_SERVICE_ENCRYPTION_KEY`。服务 Key 由 textAgent 签发，需要 `configs:read`、`configs:write`、`generate` 和 `records:read`；模型厂商 Key 仅写入 textAgent 的模型配置，不在 web 保存副本。
+当前通过后台「Agent 配置 → 文本」保存服务连接、管理远端模型，并在模型列表中明确设置一个默认模型。数据库迁移至 `0025_text_default_model`，配置一次持久的 加密主密钥（历史部署方式，0041 起使用独立密钥文件）。服务 Key 由 textAgent 签发，需要 `configs:read`、`configs:write`、`generate` 和 `records:read`；模型厂商 Key 仅写入 textAgent 的模型配置，不在 web 保存副本。
 
 「文本服务接入」列表、编辑表单和独立 profile 配置流程已删除。设置默认模型后，服务端自动维护内部「文本创作」能力，用于规格、报价和历史任务关联。新的文本任务不读取 `APP_TEXT_AGENT_PROFILES`；该字段只兼容已有旧任务。服务连接修改后立即用于后续管理及生成请求，无需重启 API/Worker。
 

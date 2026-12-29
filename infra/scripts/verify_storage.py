@@ -21,6 +21,29 @@ def absolute(value, *, exists=True):
     return path
 
 
+def protected_database_url(value, *, exclude_root):
+    """Read a separate operator-only file outside the storage tree or backup."""
+    from sqlalchemy.engine import make_url
+
+    path = absolute(value)
+    if (
+        not path.is_file()
+        or path.is_relative_to(exclude_root)
+        or (os.name == "posix" and path.stat().st_mode & 0o077)
+    ):
+        raise ValueError("protected_database_file_required")
+    try:
+        raw = path.read_text(encoding="utf-8-sig").strip()
+        if len(raw.splitlines()) != 1:
+            raise ValueError()
+        url = make_url(raw)
+    except Exception:
+        raise ValueError("invalid_database_connection") from None
+    if url.drivername != "mysql+pymysql" or not url.database or not url.host or not url.username:
+        raise ValueError("invalid_database_target")
+    return url
+
+
 def child(root, name):
     if not isinstance(name, str) or "\\" in name or ":" in name:
         raise ValueError("invalid_relative_path")

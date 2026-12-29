@@ -1,10 +1,11 @@
+import { runtimeDirectory } from './runtime-directory'
 import { expect, test } from '@playwright/test'
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
 
 test('TEST_ONLY scoped controls recover originals and never turn uncertainty into release',async({page},info)=>{
- const root=process.env.BROWSER_RUNTIME_DIR!
+ const root=runtimeDirectory()
  const meta=JSON.parse(await readFile(resolve(root,'metadata.json'),'utf8'))
  const control=JSON.parse(await readFile(resolve(root,'control.json'),'utf8'))
  const command=async(path:string,body:object)=>{const r=await fetch(control.url+path,{method:'POST',headers:{Authorization:control.token,'Content-Type':'application/json'},body:JSON.stringify(body)});expect(r.status,await r.clone().text()).toBe(200);return r.json()}
@@ -12,7 +13,8 @@ test('TEST_ONLY scoped controls recover originals and never turn uncertainty int
  const ids:string[]=await page.evaluate(async meta=>{
   const a='/src/api/auth.ts',c='/src/api/conversations.ts',t='/src/api/tasks.ts',q='/src/api/catalog.ts'
   const auth=await import(a),conv=await import(c),tasks=await import(t),catalog=await import(q)
-  await auth.register({account:meta.account_prefix+'sc_'+crypto.randomUUID().slice(0,8),password:'TEST_ONLY_browser_password',request_key:crypto.randomUUID()})
+  await auth.register({account:meta.account_prefix+'sc_'+crypto.randomUUID().slice(0,8),password:'TEST_ONLY_browser_password',request_key:crypto.randomUUID(),
+    captcha_id:(await auth.getCaptcha()).challenge_id,captcha_code:'K7U3M'})
   const conversation=await conv.createConversation({title:'TEST_ONLY scoped scenarios'})
   const product=await conv.createProductVersion({product:{name:'TEST_ONLY cup'}})
   const input={product_version:product.version,product:product.product,instruction:'TEST_ONLY',parameters:{},material_versions:[]}

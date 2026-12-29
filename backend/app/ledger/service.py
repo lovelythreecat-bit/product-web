@@ -64,7 +64,7 @@ def balances(account):
 def grant_credits(session, user_id, kind, business_key, amount, reason, actor):
     amount_valid(amount)
     if (
-        kind not in ("signup", "admin")
+        kind not in ("signup", "admin", "alipay")
         or not business_key
         or len(business_key) > 128
         or not reason.strip()
@@ -76,6 +76,10 @@ def grant_credits(session, user_id, kind, business_key, amount, reason, actor):
     if kind == "signup" and business_key != f"signup:{user_id}":
         raise HTTPException(422)
     if kind == "admin" and actor_id is None:
+        raise HTTPException(422)
+    if kind == "alipay" and (
+        actor is not None or not business_key.startswith("alipay:") or not amount
+    ):
         raise HTTPException(422)
     account = locked_account(session, user_id)
     query = (

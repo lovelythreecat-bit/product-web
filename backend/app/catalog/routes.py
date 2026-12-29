@@ -2,9 +2,11 @@
 
 from fastapi import APIRouter, Depends, Request
 
+from app.agents.media_http import MediaServiceError
 from app.agents.video_options import VideoOptionsView, read_video_options
 from app.auth.routes import DB, PrincipalDep, require_csrf
 from app.catalog import schemas as s
+from app.catalog.parameters import VIDEO_PRICE_FIELDS, read_parameters
 from app.catalog.service import CatalogService
 from app.common.errors import ErrorResponse
 from app.common.types import Quote
@@ -24,10 +26,27 @@ def agents(request: Request, session: DB, principal: PrincipalDep):
     return service(request, session).list_agents()
 
 
-@router.get("/video-options", response_model=VideoOptionsView, operation_id="video_options")
+class PricedVideoOptions(VideoOptionsView):
+    prices: dict[int, int]
+
+
+@router.get("/video-options", response_model=PricedVideoOptions, operation_id="video_options")
 def video_options(request: Request, session: DB, principal: PrincipalDep):
     service(request, session)._principal(principal)
-    return read_video_options(session, request.app.state.settings)
+    options = read_video_options(session, request.app.state.settings)
+    config = read_parameters(session, request.app.state.settings.mode)
+    prices = {
+        seconds: price for seconds, field in VIDEO_PRICE_FIELDS.items()
+        if seconds in options.duration_tiers and (price := getattr(config, field)) is not None
+    }
+    if not prices:
+        raise MediaServiceError(public_message="当前没有可用的视频时长报价。")
+    default = options.default_duration
+    return PricedVideoOptions(
+        prices=prices, duration_tiers=list(prices),
+        default_duration=default if default in prices else min(prices),
+        aspect_ratios=options.aspect_ratios,
+    )
 
 
 @router.post(

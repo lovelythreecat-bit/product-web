@@ -48,8 +48,15 @@ def validate_media_input(kind, value):
                 or parameters["output_type"] not in OUTPUT_TYPES):
             raise ValueError("Choose a supported platform and output type")
     elif kind == "video":
-        if (set(parameters) != {"first_frame_file_id"}
-                or not isinstance(parameters["first_frame_file_id"], str)
+        from app.catalog.parameters import VIDEO_PRICE_FIELDS
+
+        seconds = parameters.get("duration_seconds")
+        if (parameters.keys() - {"first_frame_file_id", "duration_seconds", "aspect_ratio"}
+                or ("duration_seconds" in parameters and (
+                    type(seconds) is not int or seconds not in VIDEO_PRICE_FIELDS))
+                or parameters.get("aspect_ratio", "9:16") not in (
+                    "9:16", "16:9", "1:1", "4:5", "3:4", "4:3", "3:2", "2:3")
+                or not isinstance(parameters.get("first_frame_file_id"), str)
                 or parameters["first_frame_file_id"] not in {
                     str(ref.file_id) for ref in value.material_versions
                 }):

@@ -35,7 +35,7 @@ it('ignores a late history response after another task is selected', async () =>
  expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
  api.history.mockResolvedValue([])
  await wrapper.get('button').trigger('click'); await flushPromises()
- expect(wrapper.text()).toContain('暂无历史版本')
+ expect(wrapper.text()).toContain('暂无数据')
  expect(wrapper.find('[data-task-id]').exists()).toBe(false)
 })
 it('can retry a read failure without submitting any generation', async () => {

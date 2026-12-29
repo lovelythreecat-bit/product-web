@@ -19,7 +19,7 @@ it('selects the single agent for the chosen creation type without an agent dropd
   expect(wrapper.findAll('button')[1].attributes('aria-pressed')).toBe('true')
   await wrapper.findAll('button')[2].trigger('click')
   expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([''])
-  expect(wrapper.text()).toContain('暂无可用')
+  expect(wrapper.text()).toContain('暂无数据')
 })
 it('marks redirected admin routes active and exposes only the brand as a new-tab homepage link', async () => {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/admin', redirect: '/admin/tasks' }, { path: '/:pathMatch(.*)*', component: { template: '<div />' } }] })

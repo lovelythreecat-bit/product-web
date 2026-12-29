@@ -12,7 +12,7 @@ import '../../src/features/workspace/workspace.css'
 const params = new URLSearchParams(location.search)
 const step = Number(params.get('step') || 1)
 const types = ['宣传文案', '商品标题', '卖点描述', '详情介绍', '社交平台文案', '直播口播', '营销策略']
-const product = { name: '轻量无线头戴耳机', product_type: 'digital', category: '数码电器', brand: '示例品牌', model: 'H01', material: '轻量复合材质', description: '柔软耳垫与可调节头梁，适合日常通勤、阅读和桌面办公。\n商品事实以提供的真实资料为准。', usage_scenarios: '办公室、日常通勤' }
+const product = { name: '轻量无线头戴耳机', product_type: 'digital', category: '数码电器', brand: '清音', model: 'H01', material: '轻量复合材质', description: '柔软耳垫与可调节头梁，适合日常通勤、阅读和桌面办公。\n商品事实以提供的真实资料为准。', usage_scenarios: '办公室、日常通勤' }
 const materials = Array.from({ length: params.has('empty') ? 0 : 4 }, (_, index) => ({ file_id: `TEST_ONLY-image-${index}`, version: 'v1' }))
 const quote = { credits: 10, agent_version: 'v1', spec_id: 'copy', spec_version: 'v1', price_version: 'v1', input_digest: 'TEST_ONLY', policy_versions: {} }
 const copyText = '轻一点，让日常更自在。\n\n柔软耳垫贴合双耳，可调节头梁让佩戴更舒适。放进通勤包，或留在办公桌边，随时开启属于自己的片刻。\n\n具体功能与参数以商品资料为准。'
@@ -48,7 +48,7 @@ if (params.has('image-history')) {
 const run: any = { run_id: 'TEST_ONLY-ui', conversation_id: 'TEST_ONLY-conversation', title: product.name, step, version: 1, state: { step, draft, confirmed_copy: copyText, confirmed_images: step >= 4 ? 'image' : null, current: { copy: step >= 2 ? 'copy' : null, image: step >= 3 && !params.has('empty-results') ? 'image' : null, video: step >= 4 && !params.has('frames') ? 'video' : null }, pending_batch: null, batches }, tasks: Object.fromEntries(Object.entries(tasks).filter(([key]) => step >= 4 || !key.includes('video'))) }
 function svg(id: string) {
   const long = id.includes('image-2-'), height = long ? 1200 : 480
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="${height}" viewBox="0 0 480 ${height}"><rect width="480" height="${height}" fill="#e9ddcd"/><circle cx="240" cy="240" r="174" fill="#f2e8db"/><path d="M122 265v-65a118 118 0 0 1 236 0v65" fill="none" stroke="#bca98e" stroke-width="31"/><rect x="99" y="213" width="70" height="131" rx="29" fill="#d5c6af"/><rect x="311" y="213" width="70" height="131" rx="29" fill="#d5c6af"/><text x="240" y="409" text-anchor="middle" fill="#706259" font-family="sans-serif" font-size="17">TEST_ONLY · 商品示意</text>${long ? '<rect x="40" y="510" width="400" height="630" rx="16" fill="#fffdfa"/><text x="240" y="620" text-anchor="middle" fill="#706259" font-size="22">完整长图示意</text>' : ''}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="${height}" viewBox="0 0 480 ${height}"><rect width="480" height="${height}" fill="#e9ddcd"/><circle cx="240" cy="240" r="174" fill="#f2e8db"/><path d="M122 265v-65a118 118 0 0 1 236 0v65" fill="none" stroke="#bca98e" stroke-width="31"/><rect x="99" y="213" width="70" height="131" rx="29" fill="#d5c6af"/><rect x="311" y="213" width="70" height="131" rx="29" fill="#d5c6af"/><text x="240" y="409" text-anchor="middle" fill="#706259" font-family="sans-serif" font-size="17">轻量无线头戴耳机</text>${long ? '<rect x="40" y="510" width="400" height="630" rx="16" fill="#fffdfa"/><text x="240" y="620" text-anchor="middle" fill="#706259" font-size="22">柔软耳垫，可调节头梁</text>' : ''}</svg>`
 }
 const imageSrc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!
 Object.defineProperty(HTMLImageElement.prototype, 'src', { ...imageSrc, set(value: string) { imageSrc.set!.call(this, value.includes('/api/v1/files/TEST_ONLY-') ? 'data:image/svg+xml,' + encodeURIComponent(svg(value)) : value) } })
@@ -59,7 +59,7 @@ window.fetch = async (resource, options = {}) => {
   requests.push({ path, method, body: options.body })
   const json = (value: unknown) => new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json' } })
   if (!path.startsWith('/api/v1/')) throw new Error('Fixture blocks non-API fetch')
-  if (path === '/api/v1/me') return json({ user_id: 'TEST_ONLY-ui-owner', username: '界面验证', role: 'user', status: 'active' })
+  if (path === '/api/v1/me') return json({ user_id: 'TEST_ONLY-ui-owner', username: '清音数码', role: 'user', status: 'active' })
   if (path === '/api/v1/account') return json({ available: 100, frozen: 10, consumed: 20 })
   if (path === '/api/v1/agents') return json(['copy', 'image', 'video'].map(kind => ({ agent_id: kind, kind, name: kind, enabled: true, version: 'v1', input_support: { product_required_fields: [] } })))
   if (path.includes('/quote')) return json(quote)
@@ -73,10 +73,10 @@ window.fetch = async (resource, options = {}) => {
   if (path.startsWith('/api/v1/works/')) return json(works[path.split('/').at(-1)!])
   if (path.startsWith('/api/v1/files/') && path.endsWith('/content')) return new Response(svg(path), { headers: { 'Content-Type': 'image/svg+xml' } })
   if (path === '/api/v1/files' && method === 'POST') return json({ file_id: `TEST_ONLY-upload-${requests.length}`, version: 'v1' })
-  if (method !== 'GET') return new Response(JSON.stringify({ error: { code: 'TEST_ONLY_BLOCKED', message: '此验证页面未实现该写入操作。' } }), { status: 409, headers: { 'Content-Type': 'application/json' } })
+  if (method !== 'GET') return new Response(JSON.stringify({ error: { code: 'TEST_ONLY_BLOCKED', message: '当前操作不可用。' } }), { status: 409, headers: { 'Content-Type': 'application/json' } })
   return json({ items: [], next_cursor: null })
 }
 await session.restore()
-const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/workspace/quick/:runId', component: QuickGenerationView }, { path: '/:pathMatch(.*)*', component: { template: '<p>TEST_ONLY 验证结束</p>' } }] })
+const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/workspace/quick/:runId', component: QuickGenerationView }, { path: '/:pathMatch(.*)*', component: { template: '<p>暂无数据</p>' } }] })
 await router.push('/workspace/quick/TEST_ONLY-ui')
 createApp(App).use(router).mount('#app')

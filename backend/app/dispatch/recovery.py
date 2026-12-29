@@ -7,7 +7,7 @@ from sqlalchemy import and_, case, or_, select, text
 
 from app.dispatch.models import OutboxEvent
 from app.dispatch.outbox import rearm_outbox
-from app.tasks.models import GenerationTask
+from app.tasks.models import GenerationTask, TaskSnapshot
 
 TERMINAL_STATES = frozenset({"SUCCEEDED", "FAILED", "MANUALLY_CLOSED"})
 AUTOMATIC_RECOVERY_BLOCKERS = frozenset({"UPSTREAM_NEEDS_INPUT", "CALLBACK_EVENT_CONFLICT"})
@@ -43,10 +43,11 @@ class RecoveryReport:
 
 
 class RecoveryScheduler:
-    def __init__(self, session_factory, *, retry_seconds=30, task_ids=None):
+    def __init__(self, session_factory, *, retry_seconds=30, task_ids=None, mode=None):
         if retry_seconds <= 0:
             raise ValueError("retry_seconds must be positive")
         self.session_factory = session_factory
+        self.mode = mode
         self.retry_seconds, self.task_ids = retry_seconds, task_ids
 
     def recover_due_tasks(self, now=None, batch_size=100):
@@ -80,6 +81,14 @@ class RecoveryScheduler:
                     GenerationTask.lease_expires_at <= current,
                 ),
             )
+            if self.mode == "production":
+                # Keep legacy tasks available for review, outside automatic live recovery.
+                query = query.where(
+                    select(TaskSnapshot.task_id).where(
+                        TaskSnapshot.task_id == GenerationTask.id,
+                        TaskSnapshot.agent_snapshot["mode"].as_string() == self.mode,
+                    ).exists()
+                )
             if self.task_ids is not None:
                 query = query.where(GenerationTask.id.in_(self.task_ids))
             tasks = session.scalars(

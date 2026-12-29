@@ -4,12 +4,12 @@ import argparse
 import hashlib
 import ipaddress
 import json
-import os
 import secrets
 from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Event, RLock, Thread
+from unittest.mock import patch
 from uuid import uuid4
 
 from redis import Redis
@@ -17,11 +17,12 @@ from sqlalchemy import select
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
 
+from tests.service_config import TEST_FILE, service_config
 
-def validate_environment():
-    if os.getenv("APP_MODE") != "mock" or os.getenv("APP_TEST_ONLY") != "true":
-        raise ValueError("Browser harness requires APP_MODE=mock and APP_TEST_ONLY=true")
-    database = os.environ.get("TEST_DATABASE_URL", "")
+
+def validate_environment(path=TEST_FILE):
+    config = service_config(path)
+    database = config.get("TEST_DATABASE_URL")
     url = make_url(database) if database else None
     if (
         not url
@@ -33,7 +34,7 @@ def validate_environment():
         )
     ):
         raise ValueError("Only the explicit local ecommerce_test database is allowed")
-    redis = os.environ.get("TEST_REDIS_URL", "")
+    redis = config.get("TEST_REDIS_URL") or ""
     from urllib.parse import urlparse
 
     parsed = urlparse(redis)
@@ -118,7 +119,7 @@ class Runtime:
                 raise ValueError("Browser harness requires the current bundled database schema")
         self.redis = Redis.from_url(redis_url, socket_timeout=3, socket_connect_timeout=3)
         self.redis.ping()
-        self.mock = BoundedServer(("127.0.0.1", 0))
+        self.mock = BoundedServer(("127.0.0.1", 0), test_only=True)
         self.mock_thread = Thread(target=self.mock.serve_forever, daemon=True)
         self.mock_thread.start()
         catalog = seed(
@@ -482,7 +483,10 @@ def main():
         json.dumps(runtime.metadata, indent=2), encoding="utf8"
     )
     try:
-        server.run()
+        # Only this isolated loopback process has a known answer. Redis still enforces
+        # expiry, rate limits and single use on every challenge.
+        with patch("app.auth.captcha._new_code", return_value="K7U3M"):
+            server.run()
     finally:
         control.shutdown()
         control.server_close()

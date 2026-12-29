@@ -15,12 +15,19 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import UUID
 
-from verify_storage import absolute, child, digest, file_manifest, inventory, verify
+from verify_storage import (
+    absolute,
+    child,
+    digest,
+    file_manifest,
+    inventory,
+    protected_database_url,
+    verify,
+)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "backend"))
 
 from sqlalchemy import create_engine, text  # noqa: E402
-from sqlalchemy.engine import make_url  # noqa: E402
 
 
 def document(path):
@@ -96,6 +103,10 @@ def run_client(command, *, source=None):
         stdin=source,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
+        env={
+            k: v for k, v in os.environ.items()
+            if k.upper() in {"PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP"}
+        },
         check=False,
         timeout=86400,
     )
@@ -149,7 +160,9 @@ def backup(args):
     if manifest_path != target / "manifest.json":
         raise ValueError("manifest_must_be_destination_manifest_json")
     proof = document(args.proof)
-    url = make_url(os.environ["OPS_DATABASE_URL"])
+    url = protected_database_url(args.database_url_file, exclude_root=storage)
+    if absolute(args.defaults_file).is_relative_to(storage):
+        raise ValueError("client_credentials_inside_storage")
     proof_valid(proof, storage, url)
     command = client_command(args.client, args.defaults_file, url, dump=True)
     engine = create_engine(url, echo=False, connect_args={"connect_timeout": 5})
@@ -247,7 +260,7 @@ def restore(args):
     target = fresh_target(args.target, args.owned_root, args.owner, "isolated-restore")
     if target.is_relative_to(source) or source.is_relative_to(target):
         raise ValueError("restore_overlaps_backup")
-    url = make_url(os.environ["OPS_RESTORE_DATABASE_URL"])
+    url = protected_database_url(args.database_url_file, exclude_root=source)
     if url.database != "restore_" + UUID(args.owner).hex:
         raise ValueError("isolated_database_name_required")
     proof = document(args.proof)
@@ -331,6 +344,7 @@ def restore(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--database-url-file", required=True)
     parser.add_argument("action", choices=["backup", "restore"])
     for name in ("owned-root", "owner", "manifest", "proof", "client", "defaults-file"):
         parser.add_argument("--" + name, required=True)

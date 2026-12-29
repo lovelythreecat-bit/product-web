@@ -20,7 +20,7 @@ test('regenerate_missing_material retains original and requires new fixed upload
   const source = await page.evaluate(async id => { const w = '/src/api/works.ts', f = '/src/api/files.ts'; const work = await (await import(w)).getWork(id); const receipt = await (await import(f)).deleteFile(work.source.input.material_versions[0].file_id, { policy_version: work.source.policy_versions['D-09'] }); return { work, receipt } }, original.work_ids[0])
   await page.getByRole('link', { name: '我的作品', exact: true }).click()
   await page.getByRole('button', { name: '重新生成', exact: true }).click()
-  await expect(page.getByRole('heading', { name: '创作工作台' })).toBeVisible()
+  await expect(page.getByRole('region', { name: '创作配置' })).toBeVisible()
   await expect(page.getByText(/来源素材已不可用/).first()).toBeVisible()
   await expect(page.getByLabel('创作指令', { exact: true })).toHaveValue('保留原商品主体')
   await expect(page.locator('.settings-disclosure')).toHaveCount(0)

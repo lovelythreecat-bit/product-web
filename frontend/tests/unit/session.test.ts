@@ -63,7 +63,7 @@ describe('session identity isolation', () => {
     vi.useFakeTimers()
     const restored = session.restore()
     await vi.advanceTimersByTimeAsync(0)
-    await session.authenticate({ account: 'bob', password: 'TEST_ONLY_password' })
+    await session.authenticate({ account: 'bob', password: 'TEST_ONLY_password', captcha_id: 'fixture', captcha_code: 'T3ST4' })
     await vi.advanceTimersByTimeAsync(300)
     await restored
     expect(fetch.mock.calls.filter(([path]) => path === '/api/v1/me')).toHaveLength(1)
@@ -146,7 +146,7 @@ describe('session identity isolation', () => {
     const oldSuccess = session.refreshAccount().catch(e => e.code)
     const oldUnauthorized = session.refreshAccount().catch(e => e.code)
     await session.logout()
-    await session.authenticate({ account: 'bob', password: 'TEST_ONLY_password' })
+    await session.authenticate({ account: 'bob', password: 'TEST_ONLY_password', captcha_id: 'fixture', captcha_code: 'T3ST4' })
     pending[0](response(balance)); pending[1](response({}, 401))
     expect(await oldSuccess).toBe('IDENTITY_CHANGED')
     expect(await oldUnauthorized).toBe('IDENTITY_CHANGED')

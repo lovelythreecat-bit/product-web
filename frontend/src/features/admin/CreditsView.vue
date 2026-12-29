@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AdminListTools from './AdminListTools.vue'
 import { ElTable, ElTableColumn } from 'element-plus/es/components/table/index'
 import { onMounted, ref } from 'vue'
 import UiInput from '../../components/ui/UiInput.vue'
@@ -11,6 +12,7 @@ import { ledgerKinds } from './display'
 import { useUserAccounts } from './userAccounts'
 import RecordFields from './RecordFields.vue'
 import UiPagination from '../../components/ui/UiPagination.vue'
+import AlipayControl from './AlipayControl.vue'
 
 const { busy, error, run } = useAdminRequest()
 const { accountName, load: loadUserAccounts, error: accountsError } = useUserAccounts()
@@ -35,15 +37,16 @@ const EntryColumn = ElTableColumn<Schema<'AdminLedgerEntryView'>>
   <div class="admin-page admin-list-page">
 
     <section class="panel admin-list-panel" aria-label="积分流水列表">
+      <AdminListTools label="筛选流水与收款设置"><AlipayControl />
       <form id="platform-ledger-query" class="admin-filters" @submit.prevent="load()">
         <label for="admin-ledger-keyword">账户 / 原因<UiInput id="admin-ledger-keyword" v-model="keyword" placeholder="输入关键词" /></label>
         <UiButton class="button" :disabled="busy">查询流水</UiButton>
         <UiButton type="button" class="button" :disabled="busy" @click="keyword='';load()">清空</UiButton>
-      </form>
+      </form></AdminListTools>
       <p v-if="error" class="field-error" role="alert">{{ error }}</p>
       <p v-if="accountsError" class="field-error" role="alert">{{ accountsError }}</p>
       <div class="admin-table admin-list-table" tabindex="0" role="region" aria-label="平台积分流水，可横向滚动">
-        <ElTable :data="rows" height="100%" row-key="ledger_id" class="ui-data-table" :empty-text="busy ? '正在读取积分流水…' : '暂无匹配流水'" border>
+        <ElTable :data="rows" height="100%" row-key="ledger_id" class="ui-data-table" :empty-text="busy ? '正在读取积分流水…' : '暂无数据'" border>
           <EntryColumn :min-width="170"><template #header>时间</template><template #default="{ row: entry }">{{ date(entry.created_at) }}</template></EntryColumn>
           <EntryColumn :min-width="160"><template #header>接收账户</template><template #default="{ row: entry }">{{ entry.account }}</template></EntryColumn>
           <EntryColumn :min-width="120"><template #header>类型</template><template #default="{ row: entry }">{{ ledgerKinds[entry.kind] || entry.kind }}</template></EntryColumn>

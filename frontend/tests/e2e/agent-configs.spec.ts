@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 test('three categories, media connection setup and accessible text model drawer', async ({ page }, info) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
-  const row = { id: '00000000-0000-4000-8000-000000000001', name: 'TEST_ONLY 文本模型', provider: 'openai_chat', base_url: 'https://models.example/v1', model: 'test-model', supports_images: false, timeout_seconds: 60, temperature: null, max_tokens: null, enabled: true, has_api_key: true, revision: 3, created_at: '2026-10-15T00:00:00Z', updated_at: '2026-10-15T00:00:00Z' }
+  const row = { id: '00000000-0000-4000-8000-000000000001', name: '商品文案', provider: 'openai_chat', base_url: 'https://models.example/v1', model: 'copy-v1', supports_images: false, timeout_seconds: 60, temperature: null, max_tokens: null, enabled: true, has_api_key: true, revision: 3, created_at: '2026-10-15T00:00:00Z', updated_at: '2026-10-15T00:00:00Z' }
   await page.route('**/api/v1/admin/**', route => {
     const path = new URL(route.request().url()).pathname
     if (path.includes('/media-agents/') && path.endsWith('/connection')) return route.fulfill({json:{id:null,kind:path.includes('/image/')?'image':'video',base_url:null,revision:0,has_service_key:false,has_management_key:false,default_config_id:null,image_model:null}})
@@ -23,7 +23,8 @@ test('three categories, media connection setup and accessible text model drawer'
     await expect(page.getByRole('button', { name: '新增文本 Agent' })).toHaveCount(0)
   }
   await page.getByRole('button', { name: '文本', exact: true }).click()
-  await expect(page.getByRole('cell', { name: 'TEST_ONLY 文本模型 test-model' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '商品文案', exact: true })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'copy-v1', exact: true })).toBeVisible()
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
   expect(overflow).toBe(false)
   await page.screenshot({ path: resolve('../docs/verification/screenshots/element-plus-2026-10-16-service-connection-2026-10-15-' + info.project.name + '.png'), fullPage: true })
@@ -42,7 +43,7 @@ test('three categories, media connection setup and accessible text model drawer'
 })
 
 test('default text model is explicitly selected and survives a refresh', async ({ page }) => {
-  const row = { id: '00000000-0000-4000-8000-000000000001', name: 'TEST_ONLY 文本模型', provider: 'openai_chat', base_url: 'https://models.example/v1', model: 'test-model', supports_images: false, timeout_seconds: 60, temperature: null, max_tokens: null, enabled: true, has_api_key: true, revision: 3 }
+  const row = { id: '00000000-0000-4000-8000-000000000001', name: '商品文案', provider: 'openai_chat', base_url: 'https://models.example/v1', model: 'copy-v1', supports_images: false, timeout_seconds: 60, temperature: null, max_tokens: null, enabled: true, has_api_key: true, revision: 3 }
   let preference = { model_config_id: null as string | null, revision: 0, connection_revision: 2 }
   const writes: Record<string,unknown>[] = []
   await page.route('**/api/v1/admin/**', async route => {

@@ -61,3 +61,12 @@ it('an older background read cannot overwrite a just-saved brand', async () => {
   resolve({name:'旧名称',version:3}); await pending
   expect(brandName.value).toBe('最新名称')
 })
+
+it('keeps the saved title when the brand response has no usable name', async () => {
+  applyBrand({ name: '飞马', version: 2 })
+  api.getSiteBrand.mockResolvedValueOnce({}).mockResolvedValueOnce({ name: '  ' })
+  await refreshBrand()
+  await refreshBrand()
+  expect(brandName.value).toBe('飞马')
+  expect(document.title).toBe('飞马 · 电商 AI 创作平台')
+})

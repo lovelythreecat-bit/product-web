@@ -105,7 +105,7 @@ def test_video_uses_only_uploaded_frame_and_confirmed_copy():
                        material_versions=[{"file_id": frame, "version": "v1"}],
                        video_first_frame_file_id=frame)
     result = build_input(draft, product, "video", "确认后的文案")
-    assert result.parameters == {"first_frame_file_id": frame}
+    assert result.parameters == {"first_frame_file_id": frame, "duration_seconds": 5}
     draft.video_first_frame_file_id = str(uuid4())
     with pytest.raises(HTTPException):
         build_input(draft, product, "video", "确认后的文案")
@@ -168,10 +168,12 @@ def video_preparation(monkeypatch):
 def test_video_batch_freezes_current_generated_image_without_changing_product_references(monkeypatch):
     prepare, row, work, item, file, _ = video_preparation(monkeypatch)
     original_refs = row.state["draft"]["material_versions"].copy()
+    row.state["draft"]["video_duration_seconds"] = 15
     batch = prepare()
+    assert "15 秒" in batch["items"][0]["label"]
     video_input = batch["items"][0]["request"]["input"]
     assert video_input["material_versions"] == [{"file_id": file.id, "version": "generated-v1"}]
-    assert video_input["parameters"] == {"first_frame_file_id": file.id}
+    assert video_input["parameters"] == {"first_frame_file_id": file.id, "duration_seconds": 15}
     assert row.state["draft"]["material_versions"] == original_refs
     assert row.state["confirmed_images"] == "images"
     assert row.state["current"]["image"] == "images"
