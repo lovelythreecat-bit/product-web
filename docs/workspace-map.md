@@ -14,7 +14,7 @@
 | 修改业务系统首页 | [HomeView.vue](../frontend/src/features/site/HomeView.vue) · [路由](../frontend/src/router.ts) | **当前业务首页**：光场布局＋摄影 V3，仍挂载 `/`；CSS 与动效在同目录 |
 | 找独立首页的采用稿 | [蓝色图文 V3](design/homepage-blue-rich-2026-11-04/revision-v3/README.md) | **已被独立 V4 采用**，并非业务 Vue 首页的替换稿 |
 | 找业务首页的采用稿 | [光场创作](design/homepage-bold-2026-11-03/README.md)＋[摄影 V3](design/homepage-photo-v3-2026-11-03/README.md) | **当前采用**；原始稿与最终源码存在后续局部调整，以源码及变更记录为准 |
-| 找旧独立首页与交付包 | [独立模块归档](../standalone/archive/README.md) | V3 源码与四个阶段 ZIP 在库，含旧地址的 linked 包仅本地留存；最新源文件在 V4 目录 |
+| 找旧独立首页与交付包 | [独立模块归档](../standalone/archive/README.md) | 仓库保留 V3 源码和交付包校验值，ZIP 仅本地归档。最新源文件在 V4 目录 |
 | 找其他设计和原型 | [设计导航](design/README.md) · [产品设计记录](product-design.md) | 非首页沿用已确认飞马双主题与对应原型流程 |
 
 独立首页有自己的 V3 / V4 编号；营销稿的 V3 / V4、摄影 V3、早期暖色 V3 是不同系列，不能仅按数字判断新旧或采用情况。
@@ -25,7 +25,7 @@
 | --- | --- |
 | `frontend/`、`backend/` | 业务源码与测试；正式首页由 Vue 路由决定 |
 | `standalone/feima-home-v4/` | 当前独立首页源码，保持可独立打开；不重复创建 latest / final 副本 |
-| `standalone/archive/` | 被替代的独立版本、不可变阶段交付包与归档说明 |
+| `standalone/archive/` | 旧版源码与归档说明，阶段交付包仅本地保留 |
 | `docs/design/` | 设计稿、素材来源、原型及截图；每个首页系列入口注明采用状态；保留现有路径以维持跨稿素材引用 |
 | `docs/prototype/` | 非首页流程核对入口；历史首页原型不作为现行首页视觉依据 |
 | `docs/verification/` | 按日期保存实施、验收和发布证据，历史记录不覆盖重写 |
@@ -33,7 +33,7 @@
 | `contracts/`、`infra/` | 接口约定、开发环境与运维工具 |
 | `assets/readme/` | 仓库展示素材，首页截图为 2026-10-30 历史样式 |
 | `output/figma-assets-20261102/` | 玲玲等原始交付素材，仍被设计稿引用，保留路径 |
-| `output/verification/` | 从 output 顶层归类的历史浏览器截图与会话脚本 |
+| `output/verification/` | 历史浏览器截图与会话脚本仅保留在本地，仓库保留目录说明 |
 | `output/logo-transparent-20261103/` | 透明 Logo 初稿交付；正式引用以 frontend 源码资产为准 |
 | `output/archive/` | 本地导出包，不作为当前源文件 |
 | `tmp/`、`.tmp/` | 既有临时验证、发布暂存与排障文件，已被 Git 忽略；有历史证据引用，未批量清空 |

@@ -5,9 +5,16 @@
 .tmp/
 /tmp/
 
-# Local export archives (source assets remain versioned)
-/output/*.zip
-/output/archive/*.zip
+# Local deliveries and browser captures. Keep sources and the archive inventories.
+/output/**/*.zip
+/output/**/*.rar
+/output/verification/*/
+/output/feima-full-chain-architecture-2026-11-09/README.txt
+/output/feima-full-chain-architecture-2026-11-09/feima-architecture.html
+/output/feima-full-chain-architecture-2026-11-09/feima-architecture.png
+/standalone/archive/packages/*.zip
+/docs/prototype/review-baseline-*.zip
+/docs/design/**/* - 副本.png
 
 # Dependencies and build output
 node_modules/
@@ -36,6 +43,12 @@ playwright-report/
 .local-data/
 *.pem
 *.key
+*.jks
+*.kdbx
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
 
 # Editor and OS files
 .vscode/
@@ -55,5 +68,4 @@ Thumbs.db
 **/alipay-profile*.json
 /newPage.zip/
 /standalone/feima-home-v4/*.zip
-/standalone/archive/packages/feima-home-v4-linked.zip
 /output/architecture-2026-11-09/

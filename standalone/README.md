@@ -6,7 +6,7 @@
 | --- | --- |
 | `feima-home-v4/` | 当前采用源码；已按 2026-11-04 记录独立发布到 805 端口 |
 | [archive/feima-home-v3/](archive/feima-home-v3/README.md) | 旧独立预览，已被 V4 替代，完整保留供对照 |
-| [archive/packages/](archive/packages) | 五个阶段交付 ZIP，只作历史快照，不作为当前源码 |
+| [阶段交付记录](archive/README.md) | 五个历史 ZIP 的用途与校验值，压缩包仅在本地归档 |
 
 业务系统首页仍在 `frontend/src/features/site/HomeView.vue`，V4 的业务按钮跳转原业务站点。设计来源、两套首页关系和其他提案见[统一台账](../docs/workspace-map.md)。
 
