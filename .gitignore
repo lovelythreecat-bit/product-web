@@ -49,6 +49,8 @@ playwright-report/
 *.sqlite3
 *.sqlite-wal
 *.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
 
 # Editor and OS files
 .vscode/

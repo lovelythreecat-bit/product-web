@@ -9,13 +9,14 @@ from pathlib import Path
 
 PRIVATE = re.compile(
     r"(?:^|/)(?:\.env(?:\..+)?|\.feima-keys|\.local-data|secrets?|private-config)(?:/|$)"
-    r"|\.(?:pem|key|pfx|p12|jks|kdbx|sqlite3?|dump|sql\.gz|zip|7z|tar\.gz)$",
+    r"|(?:^|/)alipay-(?:private|profile)[^/]*\.json$"
+    r"|\.(?:pem|key|pfx|p12|jks|kdbx|sqlite3?(?:-wal|-shm)?|dump|sql\.gz|zip|rar|7z|tar\.gz)$",
     re.I,
 )
 RULES = {
     "private key": rb"-----BEGIN (?:RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----",
     "provider token": rb"(?<![\w-])(?:gh[pousr]_|github_pat_|sk-(?:proj-)?|xox[baprs]-|"
-    rb"AKIA|ASIA|LTAI|AIza|glpat-)[\w-]{16,}",
+    rb"AKIA|ASIA|AKID|LTAI|AIza|glpat-)[\w-]{16,}",
     "authorization": rb"(?i)\bbearer\s+[a-z0-9._/-]{24,}",
     "literal credential": rb"""(?ix)
         \b(?:app_text_service_encryption_key|api[_-]?key|service_key|client_secret|
@@ -24,7 +25,8 @@ RULES = {
     "payment environment": rb"(?m)^\s*(?:export\s+)?APP_ALIPAY\s*=",
     "deployment path": rb"/(?:srv|opt)/[a-zA-Z0-9_-]+/(?:backups|releases|config)/|/etc/nginx/ssl[/]",
 }
-DATABASE = re.compile(rb"""(?i)\b[\w+.-]+://[^/\s:'"@]+:[^/\s'"@]+@([^/:\s'"?#]+)""")
+# Redis URLs can contain a password without a username.
+DATABASE = re.compile(rb"""(?i)\b[\w+.-]+://[^/\s:'"@]*:[^/\s'"@]+@([^/:\s'"?#@]+)""")
 ADDRESS = re.compile(rb"(?<![\w.])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![\w.])")
 
 

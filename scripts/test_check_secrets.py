@@ -33,6 +33,20 @@ class SecretChecks(unittest.TestCase):
         data = b"mysql://dev:local@127.0.0.1/dev\nhttp://192.0.2.1/"
         self.assertEqual(list(checks.findings("backend/.env.example", data)), [])
 
+    def test_password_only_urls_preserve_local_development(self):
+        prefix = b"redis://:" + b"example@"
+        self.assertEqual(list(checks.findings("app.txt", prefix + b"127.0.0.1:6379/0")), [])
+        for host in (b"cache.example", b"127.0.0.1.example"):
+            self.assertIn("remote inline password", checks.findings("app.txt", prefix + host))
+
+    def test_private_exports_even_when_force_added(self):
+        for name in ("archive.rar", "tmp/cache.sqlite3-wal", "local/alipay-profile-live.json",
+                     "alipay-private.json"):
+            with self.subTest(name=name):
+                self.assertIn("private file or archive", checks.findings(name, b"\0"))
+        self.assertEqual(list(checks.findings("docs/alipay-profile.md", b"")), [])
+        self.assertIn("provider token", checks.findings("app.txt", b"AKID" + b"Z" * 32))
+
     def test_read_index_and_never_print_the_token(self):
         staged = b"ghp_" + b"Z" * 32
         stream = io.StringIO()
